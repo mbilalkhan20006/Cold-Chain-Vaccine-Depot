@@ -1,0 +1,35 @@
+T0001|admin|LOGIN|successful login
+T0002|admin|LOGIN|inventory loaded
+T0003|admin|LOGIN|logout
+T0004||LOGIN-FAIL|unknown username
+T0005||LOGIN-FAIL|unknown username
+T0006||LOGIN-FAIL|unknown username
+T0007||LOGIN-FAIL|unknown username
+T0008||LOGIN-FAIL|unknown username
+T0009|admin|LOGIN|successful login
+T0010|admin|LOGIN|inventory loaded
+T0011|admin|UNLOCK|gulkhan
+T0012|admin|LOGIN|logout
+T0013|admin|LOGIN|successful login
+T0014|admin|LOGIN|logout
+T0015|-1|LOGIN-FAIL|unknown username
+T0016|-1|LOGIN-FAIL|unknown username
+T0017|admin|LOGIN-FAIL|incorrect password
+T0018|admin|LOGIN|successful login
+T0019|admin|LOGIN|inventory loaded
+T0020|admin|UNLOCK|gulkhan
+T0021|admin|LOGIN|logout
+T0022|admin|LOGIN|successful login
+T0023|admin|LOGIN|logout
+T0024|store1|LOGIN-FAIL|incorrect password
+T0025|store1|LOGIN|successful login
+T0026|store1|LOGIN|logout
+T0027|store1|LOGIN|successful login
+T0028|admin|LOGIN-FAIL|incorrect password
+T0029|admin|LOGIN-FAIL|incorrect password
+T0030|admin|LOGIN|successful login
+T0031|admin|LOGIN|inventory loaded
+T0032|admin|UNLOCK|gulkhan
+T0033|admin|LOGIN|logout
+T0034|view|LOGIN-FAIL|unknown username
+T0035|viewer|LOGIN|successful login

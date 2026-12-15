@@ -1,0 +1,2320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cold Chain Vaccine Depot — Interactive Presentation (Fall 2026)</title>
+  <style>
+    :root {
+      --bg: #0B1120;
+      --bg-soft: #11192D;
+      --card: rgba(17, 25, 45, 0.82);
+      --card-solid: #131D33;
+      --border: rgba(56, 189, 248, 0.18);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --cyan: #38BDF8;
+      --emerald: #10B981;
+      --amber: #F59E0B;
+      --crimson: #EF4444;
+      --purple: #A78BFA;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle medical grid background */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.08), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.07), transparent 45%),
+        linear-gradient(rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* App Shell */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    /* Top Bar */
+    .topbar {
+      height: 54px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(11, 17, 32, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+      animation: pulse 2s infinite;
+    }
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(19, 29, 51, 0.9);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .btn:hover { border-color: var(--cyan); background: rgba(56, 189, 248, 0.12); }
+    .btn.active { background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: var(--cyan); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284C7, #38BDF8);
+      border-color: transparent;
+      color: #061322;
+      font-weight: 700;
+    }
+    .btn-primary:hover { filter: brightness(1.1); background: linear-gradient(135deg, #0284C7, #38BDF8); }
+    .btn-emerald { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.45); color: var(--emerald); }
+    .btn-emerald:hover { background: rgba(16, 185, 129, 0.28); }
+    .btn-amber { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.45); color: var(--amber); }
+    .btn-crimson { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); color: var(--crimson); }
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.08);
+      color: var(--muted);
+    }
+
+    /* Progress Bar */
+    .progress-track {
+      height: 3px;
+      background: rgba(56, 189, 248, 0.12);
+      flex-shrink: 0;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Main Stage */
+    .stage-wrap {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .slide-viewport {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 32px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .slide-container {
+      width: 100%;
+      max-width: 1220px;
+      margin: auto 0;
+      animation: slideIn 0.28s ease-out;
+    }
+
+    /* Glass Cards & Typography */
+    .glass {
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .subpanel {
+      background: rgba(11, 17, 32, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+    }
+    .mono { font-family: var(--font-mono); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .b-cyan { background: rgba(56, 189, 248, 0.14); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .b-ok { background: rgba(16, 185, 129, 0.14); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .b-warn { background: rgba(245, 158, 11, 0.14); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .b-err { background: rgba(239, 68, 68, 0.14); color: var(--crimson); border: 1px solid rgba(239, 68, 68, 0.35); }
+    .b-purple { background: rgba(167, 139, 250, 0.14); color: var(--purple); border: 1px solid rgba(167, 139, 250, 0.35); }
+
+    .slide-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .slide-title {
+      font-size: clamp(22px, 2.6vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .slide-sub {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Two-column layout for module slides */
+    .mod-grid {
+      display: grid;
+      grid-template-columns: minmax(290px, 4.5fr) minmax(340px, 7.5fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    @media (max-width: 920px) {
+      .mod-grid { grid-template-columns: 1fr; }
+      .slide-viewport { padding: 16px; }
+    }
+
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 10px;
+    }
+    .step-list li {
+      display: flex;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #CBD5E1;
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 22px; height: 22px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    /* Presenter Drawer (Bottom) */
+    .presenter-drawer {
+      background: rgba(9, 14, 26, 0.96);
+      border-top: 1px solid var(--border-strong);
+      padding: 14px 24px;
+      display: none;
+      grid-template-columns: 1.8fr 1fr 1.2fr;
+      gap: 16px;
+      flex-shrink: 0;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .presenter-drawer.open { display: grid; }
+    @media (max-width: 860px) {
+      .presenter-drawer.open { grid-template-columns: 1fr; max-height: 260px; }
+    }
+    .p-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 5px;
+    }
+    .p-script {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #E2E8F0;
+      border-left: 3px solid var(--cyan);
+      padding-left: 10px;
+    }
+
+    /* Bottom Navigation Bar */
+    .bottombar {
+      height: 48px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(11, 17, 32, 0.92);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    /* Slide Drawer (TOC) */
+    .toc-drawer {
+      position: fixed;
+      top: 54px;
+      left: 0;
+      bottom: 48px;
+      width: 310px;
+      background: rgba(11, 17, 32, 0.97);
+      backdrop-filter: blur(16px);
+      border-right: 1px solid var(--border-strong);
+      z-index: 40;
+      transform: translateX(-100%);
+      transition: transform 0.24s ease;
+      overflow-y: auto;
+      padding: 14px;
+    }
+    .toc-drawer.open { transform: translateX(0); }
+    .toc-item {
+      width: 100%;
+      text-align: left;
+      padding: 9px 10px;
+      margin-bottom: 4px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      transition: all 0.15s;
+    }
+    .toc-item:hover { background: rgba(56, 189, 248, 0.08); color: var(--text); }
+    .toc-item.active { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.4); color: var(--cyan); font-weight: 700; }
+
+    /* Modal (Viva Flashcards) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.78);
+      backdrop-filter: blur(8px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 660px;
+      padding: 24px;
+    }
+
+    /* Inputs */
+    .inp {
+      background: rgba(11, 17, 32, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+    }
+    .inp:focus { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2); }
+
+    /* Tables */
+    table.data-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.data-tbl th {
+      text-align: left;
+      padding: 7px 8px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+    table.data-tbl td {
+      padding: 7px 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    /* Animations */
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(0.92); } }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes laserSweep {
+      0% { left: 0%; opacity: 0.9; }
+      50% { left: calc(100% - 4px); opacity: 1; }
+      100% { left: 0%; opacity: 0; }
+    }
+    .laser-bar {
+      position: absolute;
+      top: 0; bottom: 0; width: 4px;
+      background: var(--cyan);
+      box-shadow: 0 0 18px var(--cyan), 0 0 32px var(--cyan);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .laser-bar.scanning { animation: laserSweep 0.95s ease-in-out forwards; }
+
+    /* Vial dot */
+    .vial-dot {
+      width: 26px; height: 34px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 99px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <button class="btn" id="btn-toc" title="Toggle Slide Drawer (M)">☰ Slides <span class="kbd">M</span></button>
+        <span class="brand-dot"></span>
+        <span>COLD CHAIN DEPOT <span class="mono" style="color:var(--cyan);font-weight:500;">v2.3</span></span>
+      </div>
+      <div class="topbar-controls">
+        <button class="btn" id="btn-presenter" title="Toggle Presenter Teleprompter (P)">🎙 Presenter Mode <span class="kbd">P</span></button>
+        <button class="btn btn-emerald" id="btn-viva" title="Open 15 Viva Flashcards (V)">⚡ Viva Prep (15) <span class="kbd">V</span></button>
+      </div>
+    </header>
+
+    <!-- PROGRESS BAR -->
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+    <!-- MAIN STAGE -->
+    <div class="stage-wrap">
+      <!-- TOC DRAWER -->
+      <aside class="toc-drawer" id="toc-drawer"></aside>
+
+      <!-- SLIDE VIEWPORT -->
+      <main class="slide-viewport" id="slide-viewport">
+        <div class="slide-container" id="slide-stage"></div>
+      </main>
+    </div>
+
+    <!-- PRESENTER MODE TELEPROMPTER DRAWER -->
+    <section class="presenter-drawer" id="presenter-drawer">
+      <div>
+        <div class="p-label">🎙 What to Say (Verbatim Script)</div>
+        <div class="p-script" id="p-script"></div>
+      </div>
+      <div>
+        <div class="p-label">⚙ Key C++ Functions & Concepts</div>
+        <div class="mono" id="p-funcs" style="font-size:12px;color:var(--cyan);line-height:1.55;"></div>
+      </div>
+      <div>
+        <div class="p-label">🛡 Honest Draft Status (Do Not Overclaim)</div>
+        <div id="p-status-badge" style="margin-bottom:6px;"></div>
+        <div id="p-gap" style="font-size:12px;color:#CBD5E1;line-height:1.5;"></div>
+      </div>
+    </section>
+
+    <!-- BOTTOM NAV -->
+    <footer class="bottombar">
+      <div style="font-size:12px;color:var(--muted);">
+        Fall 2026 FOCP Project · <span class="mono" style="color:var(--text);">Cold_Chain_Vaccine_Depot.cpp</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn" id="btn-prev">← Prev</button>
+        <span class="mono" id="slide-counter" style="font-size:13px;font-weight:700;min-width:66px;text-align:center;">01 / 18</span>
+        <button class="btn btn-primary" id="btn-next">Next →</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- VIVA FLASHCARD MODAL -->
+  <div class="modal-backdrop" id="viva-modal">
+    <div class="glass modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="badge b-ok">Viva Prep · Page 33</span>
+          <span class="mono" id="viva-counter" style="font-size:12px;color:var(--muted);">1 / 15</span>
+        </div>
+        <button class="btn" id="viva-close">✕ Close <span class="kbd">Esc</span></button>
+      </div>
+      <div class="subpanel" style="padding:20px;min-height:185px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+        <div>
+          <div style="font-size:11px;color:var(--cyan);font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Examiner Question</div>
+          <div id="viva-q" style="font-size:18px;font-weight:700;line-height:1.35;"></div>
+        </div>
+        <div id="viva-a" style="display:none;padding:13px 15px;border-radius:9px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);font-size:14px;line-height:1.55;color:#ECFDF5;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap;gap:10px;">
+        <span class="mono" id="viva-mastered" style="font-size:12px;color:var(--emerald);">Mastered: 0 / 15</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" id="viva-prev">← Prev</button>
+          <button class="btn btn-primary" id="viva-reveal">Reveal Answer</button>
+          <button class="btn btn-emerald" id="viva-gotit" style="display:none;">✓ Got It</button>
+          <button class="btn" id="viva-next">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // REAL PROJECT DATA (From your submission files & PDF guide)
+    // =========================================================================
+    const VACCINES = [
+      { code: "01", name: "BCG", doses: 20 },
+      { code: "02", name: "OPV", doses: 20 },
+      { code: "03", name: "Pentavalent", doses: 10 },
+      { code: "04", name: "Measles", doses: 10 },
+      { code: "05", name: "Tetanus Toxoid (TT)", doses: 10 }
+    ];
+
+    const INVENTORY_DATA = [
+      { code: "QTA-V03-2702-F2-Q", vials: 40, received: 12 },
+      { code: "KHI-V03-2611-F1-O", vials: 25, received: 3 },
+      { code: "LHR-V03-2701-F4-R", vials: 30, received: 20 },
+      { code: "QTA-V01-2709-F2-V", vials: 15, received: 5 },
+      { code: "ISB-V04-2706-F3-W", vials: 50, received: 8 },
+      { code: "QTA-V04-2703-F5-V", vials: 20, received: 15 },
+      { code: "KHI-V02-2708-F1-U", vials: 35, received: 2 },
+      { code: "LHR-V05-2705-F6-Z", vials: 18, received: 9 },
+      { code: "PSH-V03-2704-F3-T", vials: 22, received: 11 }
+    ];
+
+    const RAW_TEMPS = [
+      [4.5, 4.8, 5.0, 5.2, 5.1, 4.9, 4.7, 4.6, 4.8, 5.0, 5.3, 5.1],
+      [5.0, 5.2, 8.4, 8.9, 6.1, 5.5, 5.0, 4.8, 4.9, 5.1, 5.0, 4.7],
+      [4.0, 4.2, 4.1, 1.8, 1.5, 1.9, 3.0, 4.0, 4.2, 4.1, 4.3, 4.0],
+      [5.5, -99, 6.1, 6.0, -99, -99, 5.0, 5.2, 5.1, 5.4, 5.6, 5.5],
+      [6.0, 6.2, 6.1, 12.5, 6.0, 5.8, 5.9, 6.0, 6.1, 6.2, 6.0, 5.9],
+      [3.0, 2.0, 8.0, 7.9, 2.1, 3.3, 4.4, 5.5, 6.6, 7.7, 8.0, 2.0]
+    ];
+
+    const BHUS = [
+      { id: 1, name: "Pishin", pop: 42000, days: 10 },
+      { id: 2, name: "Kuchlak", pop: 18000, days: 25 },
+      { id: 3, name: "Mastung", pop: 35000, days: 14 },
+      { id: 4, name: "Ziarat", pop: 9000, days: 30 },
+      { id: 5, name: "Chaman", pop: 51000, days: 5 }
+    ];
+
+    const REQUESTS = [
+      [4, 3, 120], [4, 1, 50], [2, 3, 250], [2, 4, 100], [3, 3, 205],
+      [3, 2, 300], [1, 3, 150], [1, 5, 95], [5, 2, 400], [5, 1, 230], [3, 3, 40]
+    ];
+
+    const DISTANCES = [
+      [0, 50, 25, 50, 125, 120],
+      [50, 0, 30, 95, 140, 75],
+      [25, 30, 0, 70, 130, 100],
+      [50, 95, 70, 0, 160, 165],
+      [125, 140, 130, 160, 0, 200],
+      [120, 75, 100, 165, 200, 0]
+    ];
+
+    // 15 Exact Viva Questions from Page 33 of Cold_Chain_Project_Presentation_Guide.pdf
+    const VIVA_QUESTIONS = [
+      { q: "What is the purpose of this project?", a: "To manage vaccine depot stock, check cold-chain conditions, calculate BHU demand, plan distribution and keep records." },
+      { q: "What is a batch code?", a: "A unique code containing supplier, vaccine number, expiry year/month, fridge number and a check letter." },
+      { q: "Why do we validate batch codes?", a: "To stop incorrectly formatted or mistyped records from entering inventory." },
+      { q: "What are parallel arrays?", a: "Arrays where the same index in each array belongs to one record (e.g., codes[1], vials[1], received[1])." },
+      { q: "Why use dynamic arrays?", a: "Because the number of inventory batches can increase or decrease while the program runs." },
+      { q: "What does a 2D array represent in Module 5?", a: "Rows are fridges (6) and columns are temperature reading time slots (12)." },
+      { q: "What does quarantined stock mean?", a: "Stock that must not be issued as usable, for example because it is expired or stored in an unsafe fridge." },
+      { q: "What is recursion?", a: "A function calling itself to solve smaller parts of a problem." },
+      { q: "Where is recursion required?", a: "Module 4 wildcard matching (wildcardMatchQ), Module 9 box packing (packFrostQ), and Module 10 route search (routePermutationQ)." },
+      { q: "Why is Module 7 needed before Module 8?", a: "Module 7 calculates BHU demand and priority; Module 8 uses that serving order for allocation." },
+      { q: "What is reserve stock?", a: "A protected portion of usable stock (10%) that is kept back rather than distributed." },
+      { q: "What is an audit log?", a: "A record of actions, users and details so changes can be reviewed for accountability." },
+      { q: "Why use pointer/index sorting in Module 12?", a: "To rank records without changing the original arrays or file order." },
+      { q: "What is fill rate?", a: "Vials given divided by vials needed, multiplied by 100." },
+      { q: "What happens at the end of the program?", a: "Dynamic inventory arrays are released with delete[] and the program ends cleanly." }
+    ];
+
+    // =========================================================================
+    // HELPER ALGORITHMS (Faithful to Cold_Chain_Vaccine_Depot.cpp)
+    // =========================================================================
+    function encodeCaesar(pw) {
+      let out = "";
+      for (const ch of pw) {
+        const c = ch.charCodeAt(0);
+        if (c >= 65 && c <= 90) out += String.fromCharCode(65 + (c - 65 + 3) % 26);
+        else if (c >= 97 && c <= 122) out += String.fromCharCode(97 + (c - 97 + 3) % 26);
+        else if (c >= 48 && c <= 57) out += String.fromCharCode(48 + (c - 48 + 3) % 10);
+        else out += ch;
+      }
+      return out;
+    }
+
+    function calcCheck(code) {
+      let sum = 0;
+      for (let i = 0; i < code.length - 1; i++) {
+        if (code[i] >= '0' && code[i] <= '9') sum += (code.charCodeAt(i) - 48);
+      }
+      return { sum, letter: String.fromCharCode(65 + (sum % 26)) };
+    }
+
+    function decodeBatch(raw) {
+      const code = raw.trim().toUpperCase();
+      const res = { code, status: "VALID", supplier: "", vIdx: -1, yr: 0, mo: 0, fridge: 0, expected: "?", sum: 0 };
+      if (code.length !== 17 || code[3] !== '-' || code[7] !== '-' || code[12] !== '-' || code[15] !== '-') {
+        res.status = "FORMAT"; return res;
+      }
+      const sup = code.slice(0, 3);
+      if (!/^[A-Z]{3}$/.test(sup)) { res.status = "SUPPLIER"; return res; }
+      res.supplier = sup;
+      const vNum = parseInt(code.slice(5, 7), 10);
+      if (code[4] !== 'V' || !/^\d\d$/.test(code.slice(5, 7)) || vNum < 1 || vNum > 5) { res.status = "VACCINE"; return res; }
+      res.vIdx = vNum - 1;
+      if (!/^\d{4}$/.test(code.slice(8, 12))) { res.status = "MONTH"; return res; }
+      res.yr = parseInt(code.slice(8, 10), 10);
+      res.mo = parseInt(code.slice(10, 12), 10);
+      if (res.mo < 1 || res.mo > 12) { res.status = "MONTH"; return res; }
+      const fr = parseInt(code[14], 10);
+      if (code[13] !== 'F' || !/^\d$/.test(code[14]) || fr < 1 || fr > 6) { res.status = "FRIDGE"; return res; }
+      res.fridge = fr;
+      const chk = calcCheck(code);
+      res.sum = chk.sum; res.expected = chk.letter;
+      if (code[16] !== chk.letter) { res.status = "CHECK"; return res; }
+      return res;
+    }
+
+    function analyzeFridges() {
+      return RAW_TEMPS.map((row, idx) => {
+        const rep = [...row];
+        const glitch = row.map(v => v === -99 || v < 1.25);
+        const failed = glitch.filter(Boolean).length;
+        for (let c = 0; c < 12; c++) {
+          if (glitch[c]) {
+            let b = c - 1, a = c + 1;
+            while (b >= 0 && glitch[b]) b--;
+            while (a < 12 && glitch[a]) a++;
+            if (b >= 0 && a < 12) rep[c] = (row[b] + row[a]) / 2;
+            else if (b >= 0) rep[c] = row[b];
+            else if (a < 12) rep[c] = row[a];
+            else rep[c] = 5.0;
+          }
+        }
+        let streak = 0, comp = false, warn = false, dayLine = "";
+        let min = rep[0], max = rep[0], sum = 0;
+        for (let c = 0; c < 12; c++) {
+          const x = rep[c];
+          if (x < min) min = x; if (x > max) max = x; sum += x;
+          if (x < 2.0 || x > 8.0) { streak++; warn = true; if (streak >= 3) comp = true; } else streak = 0;
+          if (x > 12.0) comp = true;
+          dayLine += x > 12.0 ? '!' : (x > 8.0 ? '+' : (x < 2.0 ? '-' : '.'));
+        }
+        const status = failed >= 4 ? "SENSOR-FAIL" : (comp ? "COMPROMISED" : (warn ? "WARNING" : "OK"));
+        return { id: idx + 1, raw: row, rep, glitch, failed, min, max, avg: sum / 12, dayLine, status };
+      });
+    }
+    const FRIDGE_REPORT = analyzeFridges();
+
+    function wildcardTrace(pat, val) {
+      const steps = [];
+      function rec(p, v, depth) {
+        if (steps.length < 28) {
+          steps.push({ p, v, depth, pc: pat[p] || 'END', vc: val[v] || 'END' });
+        }
+        if (p === pat.length) return v === val.length;
+        if (pat[p] === '*') return rec(p + 1, v, depth + 1) || (v < val.length && rec(p, v + 1, depth + 1));
+        if (v >= val.length) return false;
+        if (pat[p] === '?' || pat[p].toLowerCase() === val[v].toLowerCase()) return rec(p + 1, v + 1, depth + 1);
+        return false;
+      }
+      const matched = rec(0, 0, 0);
+      return { matched, steps };
+    }
+
+    function packFrost(vials) {
+      if (vials <= 0) return { boxes: 0, L: 0, M: 0, S: 0, empty: 0, tried: [] };
+      let best = { boxes: 1e6, empty: 1e6, L: 0, M: 0, S: 0 };
+      const tried = [];
+      function rec(rem, L, M, S, cnt) {
+        if (rem <= 0) {
+          const empty = -rem;
+          if (tried.length < 10) tried.push({ L, M, S, boxes: cnt, empty });
+          if (cnt < best.boxes || (cnt === best.boxes && empty < best.empty)) {
+            best = { boxes: cnt, empty, L, M, S };
+          }
+          return;
+        }
+        if (cnt >= best.boxes) return;
+        rec(rem - 50, L + 1, M, S, cnt + 1);
+        rec(rem - 30, L, M + 1, S, cnt + 1);
+        rec(rem - 5, L, M, S + 1, cnt + 1);
+      }
+      rec(vials, 0, 0, 0, 0);
+      return { ...best, tried };
+    }
+
+    function solveTSP(nodes) {
+      if (!nodes.length) return { bestRoute: [], bestDist: 0, samplePerms: [] };
+      let bestDist = 1e12, bestRoute = [];
+      const samplePerms = [];
+      const used = new Array(nodes.length).fill(false);
+      const cur = new Array(nodes.length).fill(0);
+      function rec(depth, dist) {
+        if (depth === nodes.length) {
+          const total = dist + DISTANCES[cur[nodes.length - 1]][0];
+          if (samplePerms.length < 8) samplePerms.push({ route: [...cur], dist: total });
+          if (total < bestDist) { bestDist = total; bestRoute = [...cur]; }
+          return;
+        }
+        for (let i = 0; i < nodes.length; i++) {
+          if (!used[i]) {
+            const prev = depth === 0 ? 0 : cur[depth - 1];
+            used[i] = true; cur[depth] = nodes[i];
+            rec(depth + 1, dist + DISTANCES[prev][nodes[i]]);
+            used[i] = false;
+          }
+        }
+      }
+      rec(0, 0);
+      return { bestRoute, bestDist, samplePerms };
+    }
+
+    // =========================================================================
+    // 17 SLIDE METADATA & PRESENTER TELEPROMPTER SCRIPTS (Verbatim from PDF)
+    // =========================================================================
+    const SLIDES = [
+      {
+        num: 1, short: "Title & Hero Network",
+        status: "Overview", statusCls: "b-cyan",
+        funcs: "main() · 12 Connected Modules · Fall 2026 C++",
+        script: "Assalam-o-Alaikum. Our project is the Cold Chain Vaccine Depot Management System. Its purpose is to help a vaccine depot manage stock more safely and systematically. It starts with user login and access control. Then it validates batch codes, manages inventory, checks fridge temperatures and expiry, calculates BHU demand, prepares allocation and packing plans, considers delivery routes, records actions and produces a monthly report. I will first explain the overall flow and then describe each module.",
+        gap: "This presentation accurately distinguishes between the full semester-project brief and what the current Cold_Chain_Vaccine_Depot.cpp draft implements."
+      },
+      {
+        num: 2, short: "The Big Idea (20-Vial Filter)",
+        status: "Concept", statusCls: "b-cyan",
+        funcs: "Safety Pipeline: Expiry + Fridge + Reserve → Allocation",
+        script: "Our project helps a vaccine depot make safer and more organized decisions. Imagine the depot has 20 vials of a vaccine. Some may be expired, some may be in a fridge with a serious temperature problem, and some must be kept as a reserve. The system should not treat all 20 as available. It first checks whether the stock is usable, then applies the reserve rule, then prepares a fair allocation plan for BHUs.",
+        gap: "Click 'Run Safety Filter' on stage to visually demonstrate why raw inventory counts cannot be issued blindly."
+      },
+      {
+        num: 3, short: "Architecture, 11 Files & Dependencies",
+        status: "Architecture", statusCls: "b-cyan",
+        funcs: "6 Input Files → main() Loop → 5 Output Files · delete[] on exit",
+        script: "The main() function starts the program, loads user information and controls the login and menu loops. After login it asks for the month and loads the inventory. The modules are connected: later decisions depend on earlier modules. For example, Module 6 depends on Modules 1, 2, 3 and 5; Module 8 depends on 2, 3, 5, 6, 7 and 11; and Module 12 brings everything together.",
+        gap: "Hover over any module in the Dependency Graph to highlight its upstream inputs and downstream dependents."
+      },
+      {
+        num: 4, short: "M01: Login & Access Control",
+        status: "Core Built · Review Role Checks", statusCls: "b-ok",
+        funcs: "loadUsers(), loginUser(), validPassword(), changePassword(), addUser(), unlockUser(), listUsers(), askMonth()",
+        script: "Module 1 is the security gate. It checks the user, records failed attempts, locks accounts after the allowed number of failures, and uses roles so users only see or perform permitted actions.",
+        gap: "PDF Check: The current menu prints Viewer options 8 and 16, but role checks and menu numbering should be reviewed for consistency. Total failed-login limit (5) is implemented."
+      },
+      {
+        num: 5, short: "M02: Batch Code Decoder",
+        status: "Implemented", statusCls: "b-ok",
+        funcs: "decodeBatchQ(), calculateCheckLetter(), vaccineName(), vaccineDoseCount()",
+        script: "Module 2 is the quality-control gate for batch information. It prevents malformed or mistyped batch codes from entering the inventory and tells the user what part of the code is wrong.",
+        gap: "PDF Check: The required function name decodeBatchQ is present in the draft. Its result is used when adding or loading stock."
+      },
+      {
+        num: 6, short: "M03: Inventory Registry",
+        status: "Core Built · Verify Edge Rules", statusCls: "b-ok",
+        funcs: "loadInventory(), saveInventory(), showInventory(), addBatch(), editBatch(), deleteBatch(), resizeInventory()",
+        script: "Module 3 is the depot's digital stock register. It reads the file, checks every batch code, stores the data in parallel arrays, and saves changes so the register remains up to date.",
+        gap: "PDF Check: Uses dynamic arrays (new[]/delete[]) and CRUD. Verify exact duplicate-code merge rule, day-13 hold rule, and rejected.txt format against the full brief."
+      },
+      {
+        num: 7, short: "M04: Smart Search (Recursion)",
+        status: "Partial · Verify Status Search", statusCls: "b-warn",
+        funcs: "wildcardMatchQ(), searchInventory(), containsText(), lowerText()",
+        script: "Module 4 makes the inventory searchable. A user can search a fragment of a code or use wildcards, which is useful when an officer knows only part of a batch code.",
+        gap: "PDF Check: Contains recursive wildcardMatchQ(). Status-search integration (hardcodes '2612' on line 808) and required test cases need further verification."
+      },
+      {
+        num: 8, short: "M05: Fridge Temp Monitoring",
+        status: "Partial · Verify Markers", statusCls: "b-warn",
+        funcs: "readTemperatures(), getFridgeStatus(), showFridgeReport()",
+        script: "Module 5 checks the cold-storage environment. It reads temperature values for every fridge, calculates summary values and identifies fridges that are OK, WARNING, COMPROMISED or affected by sensor failure.",
+        gap: "PDF Check: Reads the 6×12 temp_log.txt data and displays a report, but exact sample status markers, failed counts, and output formatting need full verification."
+      },
+      {
+        num: 9, short: "M06: Expiry & Stock Health",
+        status: "Integration Gap (Option 10)", statusCls: "b-err",
+        funcs: "monthsUntilExpiry(), showStockHealth()",
+        script: "Module 6 protects vaccine quality. It checks how many months remain before expiry and combines that with the fridge status to decide whether a batch can be used.",
+        gap: "IMPORTANT PDF GAP: Menu option 10 currently initializes every fridge status as 'O' instead of passing real Module 5 results. Be honest about this gap if asked!"
+      },
+      {
+        num: 10, short: "M07: BHU Demand & Priority",
+        status: "Partial · Verify Outputs", statusCls: "b-warn",
+        funcs: "loadBHUData(), showBHUDemand()",
+        script: "Module 7 tells the depot how much each health unit needs and establishes a fair serving order. This order is later used by the allocation module.",
+        gap: "PDF Check: Reads bhus.txt and requests.txt into a 5×5 demand table and ranks BHUs, but exact priority outputs should be verified against the brief's sample results."
+      },
+      {
+        num: 11, short: "M08: Allocation Engine",
+        status: "Partial · Basic Routine", statusCls: "b-warn",
+        funcs: "allocateStock()",
+        script: "Module 8 is the decision-making part of distribution. It follows the priority order, protects a reserve, and records how many vials each BHU should receive from which batches.",
+        gap: "PDF Check: Basic allocation & 10% reserve exist, but full batch-by-batch FIFO/expiry selection, warning-fridge priority, and complete saved allocation table are incomplete."
+      },
+      {
+        num: 12, short: "M09: Box Packing (packFrostQ)",
+        status: "Partial · Generic Calculator", statusCls: "b-warn",
+        funcs: "packFrostQ(), calculateBoxes() · bestBoxCount",
+        script: "Module 9 turns a vial quantity into a practical packing plan. It tries box combinations and chooses the best valid combination rather than simply using one box size.",
+        gap: "PDF Check: Includes recursive packFrostQ() and interactive box calculator (Option 17), but is not yet automatically connected to per-BHU totals from Module 8."
+      },
+      {
+        num: 13, short: "M10: Route & Dispatch Planner",
+        status: "Partial · Dispatch Incomplete", statusCls: "b-warn",
+        funcs: "routePermutationQ(), planTrips()",
+        script: "Module 10 plans how the depot van should travel. It uses the road-distance matrix and recursive route search to find a route that respects the project's delivery constraints.",
+        gap: "PDF Check: Reads distances.txt and searches route permutations, but dispatch integration, stock deduction on confirmation, and full capacity/time handling are not finished."
+      },
+      {
+        num: 14, short: "M11: Audit Log & Undo",
+        status: "Core Built · Verify Events", statusCls: "b-ok",
+        funcs: "writeAudit(), readAuditSerial(), rememberStockChange(), undoStockChange(), showAuditLog()",
+        script: "Module 11 provides traceability. It records actions such as adding, editing and deleting stock, and it stores enough previous information to undo stock changes.",
+        gap: "PDF Check: Includes persistent audit writing (T0001…) and 5-step session undo for ADD/EDIT/DELETE. Verify whether every required event is logged."
+      },
+      {
+        num: 15, short: "M12: Monthly Report & Ranking",
+        status: "Partial · Basic Report", statusCls: "b-warn",
+        funcs: "generateMonthlyReport() · ranked[] index sort · QCS-7",
+        script: "Module 12 is the monthly summary for the depot auditor. It brings together the results of earlier modules so management can review stock condition, service fairness and delivery activity.",
+        gap: "PDF Check: Generates basic report with fridge status, index-sorted batch ranking, and QCS-7 seal, but full 5-part report, BHU fill-rate ranking, and total km need completion."
+      },
+      {
+        num: 16, short: "Core C++ Concepts Cheat Sheet",
+        status: "Viva Reference", statusCls: "b-purple",
+        funcs: "9 Core FOCP Concepts (Page 30)",
+        script: "You do not need to memorize every line of code, but you should be able to explain these 9 concepts clearly: parallel arrays, dynamic memory with new and delete[], 2D arrays, pointer parameters, recursion, file handling, and non-destructive index sorting.",
+        gap: "Click any concept card on stage to reveal the exact example from Cold_Chain_Vaccine_Depot.cpp."
+      },
+      {
+        num: 17, short: "Live Demo Roadmap & Transparency",
+        status: "Demo Guide", statusCls: "b-cyan",
+        funcs: "Demo Sequence (Page 31) + Draft Transparency (Page 34)",
+        script: "Here is our 8-step live demo sequence and an honest summary of what is complete versus what we are still integrating. Before we conclude, let me introduce our team and share our GitHub repository.",
+        gap: "Safe wording: 'Our current version has the core structure and several working module functions. We are still integrating and testing some later modules against every required case.'"
+      },
+      {
+        num: 18, short: "Team & GitHub Repository",
+        status: "Closing · Q&A", statusCls: "b-ok",
+        funcs: "Muhammad Bilal & Hassan Mengal · NUST Balochistan Campus, Quetta",
+        script: "To conclude, the project connects inventory, vaccine quality, demand and delivery planning in one system. The modules share data so that stock is not treated as usable only because it appears in the inventory file — it must also pass the expiry and fridge checks. This project was developed by Muhammad Bilal and Hassan Mengal at NUST Balochistan Campus, Quetta, and the complete source code and interactive presentation are hosted on our GitHub repository. Thank you — we are ready for your questions!",
+        gap: "All source code, input files, and this interactive presentation are ready for GitHub hosting and live Q&A."
+      }
+    ];
+
+    // =========================================================================
+    // STATE & NAVIGATION
+    // =========================================================================
+    let currentSlide = 0; // 0..16
+    let presenterOpen = false;
+    let tocOpen = false;
+
+    function goToSlide(idx) {
+      currentSlide = Math.max(0, Math.min(SLIDES.length - 1, idx));
+      renderCurrentSlide();
+      updateChrome();
+    }
+
+    function updateChrome() {
+      const s = SLIDES[currentSlide];
+      document.getElementById('slide-counter').textContent = `${String(s.num).padStart(2,'0')} / ${SLIDES.length}`;
+      document.getElementById('progress-fill').style.width = `${((currentSlide + 1) / SLIDES.length) * 100}%`;
+      document.getElementById('btn-prev').disabled = currentSlide === 0;
+      document.getElementById('btn-next').textContent = currentSlide === SLIDES.length - 1 ? "Restart ↺" : "Next →";
+
+      // Presenter Drawer content
+      document.getElementById('p-script').textContent = s.script;
+      document.getElementById('p-funcs').textContent = s.funcs;
+      document.getElementById('p-status-badge').innerHTML = `<span class="badge ${s.statusCls}">${s.status}</span>`;
+      document.getElementById('p-gap').textContent = s.gap;
+
+      // TOC active state
+      document.querySelectorAll('.toc-item').forEach((el, i) => el.classList.toggle('active', i === currentSlide));
+    }
+
+    function buildTOC() {
+      document.getElementById('toc-drawer').innerHTML = `
+        <div style="font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--cyan);margin-bottom:10px;padding:0 6px;">Presentation Outline (${SLIDES.length} Slides)</div>
+        ${SLIDES.map((s, i) => `
+          <button class="toc-item ${i===0?'active':''}" onclick="goToSlide(${i});toggleTOC(false);">
+            <span class="mono" style="font-size:11px;opacity:0.75;">${String(s.num).padStart(2,'0')}</span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.short}</span>
+          </button>`).join('')}`;
+    }
+
+    function toggleTOC(force) {
+      tocOpen = typeof force === 'boolean' ? force : !tocOpen;
+      document.getElementById('toc-drawer').classList.toggle('open', tocOpen);
+      document.getElementById('btn-toc').classList.toggle('active', tocOpen);
+    }
+
+    function togglePresenter(force) {
+      presenterOpen = typeof force === 'boolean' ? force : !presenterOpen;
+      document.getElementById('presenter-drawer').classList.toggle('open', presenterOpen);
+      document.getElementById('btn-presenter').classList.toggle('active', presenterOpen);
+    }
+
+    // =========================================================================
+    // VIVA MODAL LOGIC
+    // =========================================================================
+    let vivaIdx = 0;
+    const vivaMastered = new Set();
+    function openViva(open) {
+      document.getElementById('viva-modal').classList.toggle('open', open);
+      if (open) renderViva();
+    }
+    function renderViva() {
+      const q = VIVA_QUESTIONS[vivaIdx];
+      document.getElementById('viva-counter').textContent = `${vivaIdx + 1} / ${VIVA_QUESTIONS.length}`;
+      document.getElementById('viva-q').textContent = q.q;
+      const ans = document.getElementById('viva-a');
+      ans.textContent = q.a;
+      ans.style.display = 'none';
+      document.getElementById('viva-reveal').style.display = 'inline-flex';
+      document.getElementById('viva-gotit').style.display = 'none';
+      document.getElementById('viva-mastered').textContent = `Mastered: ${vivaMastered.size} / ${VIVA_QUESTIONS.length}`;
+    }
+
+    // =========================================================================
+    // SLIDE RENDERERS (All 17 Slides + Bespoke Interactive Widgets)
+    // =========================================================================
+    function renderCurrentSlide() {
+      const stage = document.getElementById('slide-stage');
+      stage.style.animation = 'none';
+      stage.offsetHeight; // reflow
+      stage.style.animation = 'slideIn 0.28s ease-out';
+
+      const renderers = [
+        renderSlide01, renderSlide02, renderSlide03, renderSlide04,
+        renderSlide05, renderSlide06, renderSlide07, renderSlide08,
+        renderSlide09, renderSlide10, renderSlide11, renderSlide12,
+        renderSlide13, renderSlide14, renderSlide15, renderSlide16, renderSlide17, renderSlide18
+      ];
+      renderers[currentSlide](stage);
+      document.getElementById('slide-viewport').scrollTop = 0;
+    }
+
+    // --- SLIDE 1: TITLE & ANIMATED HERO NETWORK ---
+    function renderSlide01(el) {
+      el.innerHTML = `
+        <div class="glass" style="padding:36px;display:grid;grid-template-columns:1.15fr 1fr;gap:28px;align-items:center;">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <span class="badge b-cyan">Fall 2026 · FOCP C++ Project</span>
+              <span class="badge b-ok">12 Integrated Modules</span>
+              <span class="badge b-purple">NUST Balochistan Campus, Quetta</span>
+            </div>
+            <h1 style="font-size:clamp(30px,4vw,44px);font-weight:900;line-height:1.1;letter-spacing:-0.03em;">
+              Cold Chain Vaccine<br><span style="color:var(--cyan);">Depot Management</span> System
+            </h1>
+            <p style="font-size:15px;color:var(--muted);line-height:1.65;">
+              A modular C++ decision engine protecting vaccine potency from depot storage to rural Basic Health Units (BHUs) — built by <strong style="color:var(--text);">Muhammad Bilal</strong> &amp; <strong style="color:var(--text);">Hassan Mengal</strong> (BSCS).
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;">
+              <button class="btn btn-primary" style="padding:10px 18px;font-size:13px;" onclick="goToSlide(1)">Start Presentation →</button>
+              <button class="btn" style="padding:10px 16px;font-size:13px;" onclick="togglePresenter(true)">🎙 Open Presenter Teleprompter</button>
+              <button class="btn btn-emerald" style="padding:10px 16px;font-size:13px;" onclick="openViva(true)">⚡ Practice 15 Viva Q&amp;As</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px;">
+              <div class="subpanel" style="padding:10px;text-align:center;"><div class="mono" style="font-size:18px;font-weight:800;color:var(--cyan);">12</div><div style="font-size:11px;color:var(--muted);">Modules</div></div>
+              <div class="subpanel" style="padding:10px;text-align:center;"><div class="mono" style="font-size:18px;font-weight:800;color:var(--emerald);">6</div><div style="font-size:11px;color:var(--muted);">Cold Fridges</div></div>
+              <div class="subpanel" style="padding:10px;text-align:center;"><div class="mono" style="font-size:18px;font-weight:800;color:var(--amber);">5</div><div style="font-size:11px;color:var(--muted);">Rural BHUs</div></div>
+              <div class="subpanel" style="padding:10px;text-align:center;"><div class="mono" style="font-size:18px;font-weight:800;color:var(--purple);">11</div><div style="font-size:11px;color:var(--muted);">I/O Files</div></div>
+            </div>
+          </div>
+          <div class="subpanel" style="padding:18px;position:relative;">
+            <div class="mono" style="font-size:11px;color:var(--cyan);margin-bottom:8px;">LIVE COLD-CHAIN TOPOLOGY · QUETTA DEPOT → 5 BHUs</div>
+            <svg viewBox="0 0 460 320" style="width:100%;height:auto;display:block;">
+              <defs>
+                <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              </defs>
+              <!-- Routes -->
+              <path id="p1" d="M 220 165 L 185 55" stroke="rgba(56,189,248,0.35)" stroke-width="2" fill="none" stroke-dasharray="5 4"/>
+              <path id="p2" d="M 220 165 L 95 110" stroke="rgba(56,189,248,0.35)" stroke-width="2" fill="none" stroke-dasharray="5 4"/>
+              <path id="p3" d="M 220 165 L 235 275" stroke="rgba(16,185,129,0.45)" stroke-width="2" fill="none" stroke-dasharray="5 4"/>
+              <path id="p4" d="M 220 165 L 385 95" stroke="rgba(245,158,11,0.45)" stroke-width="2" fill="none" stroke-dasharray="5 4"/>
+              <path id="p5" d="M 220 165 L 70 45" stroke="rgba(56,189,248,0.35)" stroke-width="2" fill="none" stroke-dasharray="5 4"/>
+              <!-- Animated Cold Packets -->
+              <circle r="4.5" fill="#38BDF8" filter="url(#glow)"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#p1"/></animateMotion></circle>
+              <circle r="4.5" fill="#38BDF8" filter="url(#glow)"><animateMotion dur="2.1s" repeatCount="indefinite"><mpath href="#p2"/></animateMotion></circle>
+              <circle r="4.5" fill="#10B981" filter="url(#glow)"><animateMotion dur="2.8s" repeatCount="indefinite"><mpath href="#p3"/></animateMotion></circle>
+              <circle r="4.5" fill="#F59E0B" filter="url(#glow)"><animateMotion dur="3.1s" repeatCount="indefinite"><mpath href="#p4"/></animateMotion></circle>
+              <circle r="4.5" fill="#38BDF8" filter="url(#glow)"><animateMotion dur="3.4s" repeatCount="indefinite"><mpath href="#p5"/></animateMotion></circle>
+              <!-- Depot Hub -->
+              <rect x="165" y="135" width="110" height="60" rx="12" fill="#131D33" stroke="#38BDF8" stroke-width="2"/>
+              <text x="220" y="160" text-anchor="middle" fill="#38BDF8" font-size="12" font-weight="800" font-family="monospace">COLD DEPOT</text>
+              <text x="220" y="178" text-anchor="middle" fill="#94A3B8" font-size="10" font-family="monospace">6 Fridges · 2–8°C</text>
+              <!-- 5 BHUs -->
+              <g><circle cx="185" cy="55" r="10" fill="#131D33" stroke="#38BDF8" stroke-width="2"/><text x="185" y="37" text-anchor="middle" fill="#F1F5F9" font-size="11" font-weight="700">Pishin (50km)</text></g>
+              <g><circle cx="95" cy="110" r="10" fill="#131D33" stroke="#38BDF8" stroke-width="2"/><text x="95" y="135" text-anchor="middle" fill="#F1F5F9" font-size="11" font-weight="700">Kuchlak (25km)</text></g>
+              <g><circle cx="235" cy="275" r="10" fill="#131D33" stroke="#10B981" stroke-width="2"/><text x="235" y="302" text-anchor="middle" fill="#F1F5F9" font-size="11" font-weight="700">Mastung (50km)</text></g>
+              <g><circle cx="385" cy="95" r="10" fill="#131D33" stroke="#F59E0B" stroke-width="2"/><text x="385" y="77" text-anchor="middle" fill="#F59E0B" font-size="11" font-weight="700">Ziarat #1 (125km)</text></g>
+              <g><circle cx="70" cy="45" r="10" fill="#131D33" stroke="#38BDF8" stroke-width="2"/><text x="70" y="27" text-anchor="middle" fill="#F1F5F9" font-size="11" font-weight="700">Chaman (120km)</text></g>
+            </svg>
+          </div>
+        </div>`;
+    }
+
+    // --- SLIDE 2: THE BIG IDEA & 20-VIAL SAFETY FILTER ---
+    function renderSlide02(el) {
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-cyan">Slide 02 · The Big Idea</span>
+            <h2 class="slide-title">Not Just an Inventory List — A Safety Filter</h2>
+            <p class="slide-sub">Vaccines must stay within 2.0°C–8.0°C. Raw stock counts cannot be distributed blindly.</p>
+          </div>
+        </div>
+        <div class="mod-grid">
+          <div class="glass" style="padding:20px;">
+            <div class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;">7 CONNECTED DECISIONS</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span><span><strong>Who is allowed in?</strong> Login &amp; role permissions (M01)</span></li>
+              <li><span class="step-num">2</span><span><strong>Is the batch trustworthy?</strong> Code validation &amp; checksum (M02)</span></li>
+              <li><span class="step-num">3</span><span><strong>How much stock exists?</strong> Dynamic inventory registry (M03)</span></li>
+              <li><span class="step-num">4</span><span><strong>Can it still be used?</strong> Fridge temp &amp; expiry checks (M05–06)</span></li>
+              <li><span class="step-num">5</span><span><strong>Who gets stock first?</strong> BHU demand &amp; priority score (M07)</span></li>
+              <li><span class="step-num">6</span><span><strong>How to pack &amp; deliver?</strong> Allocation, boxes &amp; routes (M08–10)</span></li>
+              <li><span class="step-num">7</span><span><strong>Can we prove what happened?</strong> Audit log, undo &amp; report (M11–12)</span></li>
+            </ul>
+          </div>
+          <div class="glass" style="padding:22px;display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div>
+                <div class="mono" style="font-size:11px;color:var(--emerald);font-weight:700;">INTERACTIVE PAGE 3 EXAMPLE</div>
+                <div style="font-size:16px;font-weight:700;">The 20-Vial Safety Filter</div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-primary" id="btn-run-filter">▶ Run Safety Filter</button>
+                <button class="btn" id="btn-reset-filter">↺ Reset</button>
+              </div>
+            </div>
+            <div class="subpanel" style="padding:14px;">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:10px;" id="filter-caption">Starting Depot Stock: <strong>20 raw vials</strong> (unverified). Click <strong>Run Safety Filter</strong> to inspect.</div>
+              <div id="vial-tray" style="display:flex;flex-wrap:wrap;gap:7px;"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;" id="filter-buckets">
+              <div class="subpanel" style="padding:12px;border-color:rgba(239,68,68,0.35);">
+                <div style="font-size:11px;color:var(--crimson);font-weight:700;">EXPIRED</div>
+                <div class="mono" id="cnt-exp" style="font-size:22px;font-weight:800;margin-top:4px;">—</div>
+                <div style="font-size:11px;color:var(--muted);">Quarantined</div>
+              </div>
+              <div class="subpanel" style="padding:12px;border-color:rgba(245,158,11,0.35);">
+                <div style="font-size:11px;color:var(--amber);font-weight:700;">UNSAFE FRIDGE</div>
+                <div class="mono" id="cnt-frg" style="font-size:22px;font-weight:800;margin-top:4px;">—</div>
+                <div style="font-size:11px;color:var(--muted);">Quarantined</div>
+              </div>
+              <div class="subpanel" style="padding:12px;border-color:rgba(167,139,250,0.35);">
+                <div style="font-size:11px;color:var(--purple);font-weight:700;">10% RESERVE</div>
+                <div class="mono" id="cnt-res" style="font-size:22px;font-weight:800;margin-top:4px;">—</div>
+                <div style="font-size:11px;color:var(--muted);">Held Back</div>
+              </div>
+              <div class="subpanel" style="padding:12px;border-color:rgba(16,185,129,0.45);">
+                <div style="font-size:11px;color:var(--emerald);font-weight:700;">ALLOCATABLE</div>
+                <div class="mono" id="cnt-use" style="font-size:22px;font-weight:800;margin-top:4px;">—</div>
+                <div style="font-size:11px;color:var(--muted);">Safe for BHUs</div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      const tray = document.getElementById('vial-tray');
+      const types = [
+        ...Array(3).fill('exp'),
+        ...Array(4).fill('frg'),
+        ...Array(2).fill('res'),
+        ...Array(11).fill('use')
+      ];
+      function drawVials(filtered) {
+        tray.innerHTML = types.map((t, i) => {
+          let bg = "rgba(56,189,248,0.18)", col = "#38BDF8", bd = "rgba(56,189,248,0.45)";
+          if (filtered) {
+            if (t === 'exp') { bg = "rgba(239,68,68,0.22)"; col = "#EF4444"; bd = "#EF4444"; }
+            else if (t === 'frg') { bg = "rgba(245,158,11,0.22)"; col = "#F59E0B"; bd = "#F59E0B"; }
+            else if (t === 'res') { bg = "rgba(167,139,250,0.22)"; col = "#A78BFA"; bd = "#A78BFA"; }
+            else { bg = "rgba(16,185,129,0.24)"; col = "#10B981"; bd = "#10B981"; }
+          }
+          return `<div class="vial-dot" style="background:${bg};color:${col};border-color:${bd};">${String(i+1).padStart(2,'0')}</div>`;
+        }).join('');
+        document.getElementById('cnt-exp').textContent = filtered ? '3' : '—';
+        document.getElementById('cnt-frg').textContent = filtered ? '4' : '—';
+        document.getElementById('cnt-res').textContent = filtered ? '2' : '—';
+        document.getElementById('cnt-use').textContent = filtered ? '11' : '—';
+        document.getElementById('filter-caption').innerHTML = filtered
+          ? `Result: Out of 20 vials, <strong>7 are Quarantined</strong>, <strong>2 are Protected Reserve</strong>, and only <strong style="color:var(--emerald);">11 vials</strong> are safely distributable!`
+          : `Starting Depot Stock: <strong>20 raw vials</strong> (unverified). Click <strong>Run Safety Filter</strong> to inspect.`;
+      }
+      drawVials(false);
+      document.getElementById('btn-run-filter').onclick = () => drawVials(true);
+      document.getElementById('btn-reset-filter').onclick = () => drawVials(false);
+    }
+
+    // --- SLIDE 3: ARCHITECTURE, 11-FILE I/O MAP & DEPENDENCY GRAPH ---
+    function renderSlide03(el) {
+      const deps = {
+        1: { up: [], down: [3,6,11], label: "M01 Login + Month" },
+        2: { up: [], down: [3,6,8,12], label: "M02 Batch Decoder" },
+        3: { up: [1,2], down: [4,6,8,11,12], label: "M03 Inventory" },
+        4: { up: [2,3], down: [], label: "M04 Smart Search" },
+        5: { up: [], down: [6,8,12], label: "M05 Fridge Temp" },
+        6: { up: [1,2,3,5], down: [8,12], label: "M06 Stock Health" },
+        7: { up: [], down: [8,12], label: "M07 BHU Priority" },
+        8: { up: [2,3,5,6,7,11], down: [9,10,12], label: "M08 Allocation" },
+        9: { up: [8], down: [10], label: "M09 Box Packing" },
+        10: { up: [7,8,9], down: [12], label: "M10 Route Planner" },
+        11: { up: [1,3], down: [8], label: "M11 Audit & Undo" },
+        12: { up: [5,6,7,8,10], down: [], label: "M12 Monthly Report" }
+      };
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-cyan">Slide 03 · System Architecture</span>
+            <h2 class="slide-title">11-File I/O Pipeline &amp; Module Dependency Graph</h2>
+            <p class="slide-sub">Hover or click any module to trace its upstream dependencies (cyan) and downstream consumers (emerald).</p>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:18px;">
+          <div class="glass" style="padding:18px;display:flex;flex-direction:column;gap:12px;">
+            <div class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;">11-FILE I/O ARCHITECTURE (PAGE 29)</div>
+            <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;">
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div style="font-size:11px;color:var(--emerald);font-weight:700;">6 INPUT FILES (ifstream)</div>
+                ${["users.txt","inventory.txt","temp_log.txt","bhus.txt","requests.txt","distances.txt"].map(f =>
+                  `<div class="subpanel mono" style="padding:6px 9px;font-size:11.5px;border-left:3px solid var(--emerald);">${f}</div>`).join('')}
+              </div>
+              <div style="text-align:center;">
+                <div class="mono" style="padding:12px 10px;border-radius:10px;background:rgba(56,189,248,0.16);border:1px solid var(--cyan);font-size:11px;font-weight:800;color:var(--cyan);">C++<br>ENGINE<br>main()</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div style="font-size:11px;color:var(--amber);font-weight:700;">5 OUTPUT FILES (ofstream)</div>
+                ${["rejected.txt","audit_log.txt","allocation_YYMM.txt","dispatch_YYMM.txt","report_YYMM.txt"].map(f =>
+                  `<div class="subpanel mono" style="padding:6px 9px;font-size:11.5px;border-left:3px solid var(--amber);">${f}</div>`).join('')}
+              </div>
+            </div>
+          </div>
+          <div class="glass" style="padding:18px;display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;">INTERACTIVE MODULE DEPENDENCIES (PAGE 28)</div>
+              <div style="font-size:11px;color:var(--muted);">Hover a module</div>
+            </div>
+            <div id="dep-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+              ${Object.entries(deps).map(([id, d]) => `
+                <button class="subpanel dep-node" data-id="${id}" style="padding:9px 10px;text-align:left;cursor:pointer;color:var(--text);font-size:12px;font-weight:600;transition:all 0.18s;">
+                  ${d.label}
+                </button>`).join('')}
+            </div>
+            <div id="dep-info" class="subpanel" style="padding:11px 13px;font-size:12.5px;color:#CBD5E1;">
+              Hover over <strong>M06</strong>, <strong>M08</strong>, or <strong>M12</strong> to see how modules share data across the pipeline.
+            </div>
+          </div>
+        </div>`;
+
+      const nodes = el.querySelectorAll('.dep-node');
+      function highlight(id) {
+        const d = deps[id];
+        nodes.forEach(n => {
+          const nid = parseInt(n.dataset.id, 10);
+          n.style.borderColor = "rgba(148,163,184,0.16)";
+          n.style.background = "rgba(11,17,32,0.65)";
+          n.style.opacity = "0.45";
+          if (nid === id) { n.style.borderColor = "#38BDF8"; n.style.background = "rgba(56,189,248,0.2)"; n.style.opacity = "1"; }
+          else if (d.up.includes(nid)) { n.style.borderColor = "#F59E0B"; n.style.background = "rgba(245,158,11,0.16)"; n.style.opacity = "1"; }
+          else if (d.down.includes(nid)) { n.style.borderColor = "#10B981"; n.style.background = "rgba(16,185,129,0.16)"; n.style.opacity = "1"; }
+        });
+        document.getElementById('dep-info').innerHTML = `
+          <strong style="color:var(--cyan);">${d.label}</strong> ·
+          <span style="color:var(--amber);">Depends on:</span> ${d.up.length ? d.up.map(x => 'M'+String(x).padStart(2,'0')).join(', ') : 'None (Entry/File Input)'} ·
+          <span style="color:var(--emerald);">Feeds into:</span> ${d.down.length ? d.down.map(x => 'M'+String(x).padStart(2,'0')).join(', ') : 'End-user / Auditor'}`;
+      }
+      nodes.forEach(n => {
+        n.addEventListener('mouseenter', () => highlight(parseInt(n.dataset.id, 10)));
+        n.addEventListener('click', () => highlight(parseInt(n.dataset.id, 10)));
+      });
+    }
+
+    // --- SLIDE 4: MODULE 01 — LOGIN & CAESAR SHIFT (+3) ---
+    function renderSlide04(el) {
+      let fails = 0;
+      let role = 'A';
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-ok">Module 01 · Security Gate</span>
+            <h2 class="slide-title">User Login &amp; Role-Based Access Control</h2>
+            <p class="slide-sub">Authenticates users from <code class="mono">users.txt</code>, encodes passwords with Caesar +3, locks at 3 failures.</p>
+          </div>
+          <span class="badge b-ok">Core Implemented</span>
+        </div>
+        <div class="mod-grid">
+          <div class="glass" style="padding:20px;">
+            <div class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;">HOW MODULE 1 WORKS</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span><span>Read <code class="mono">users.txt</code> into parallel arrays (usernames, encoded passwords, roles, failed attempts).</span></li>
+              <li><span class="step-num">2</span><span>Encode typed password (+3 wrap-around on letters &amp; digits) before comparing.</span></li>
+              <li><span class="step-num">3</span><span>Wrong password increments attempts &amp; saves file; <strong>3 failures locks the account</strong>.</span></li>
+              <li><span class="step-num">4</span><span>Ask for operating month (<code class="mono">YYMM</code>, e.g. <code class="mono">2612</code>) and show role-permitted menu.</span></li>
+            </ul>
+            <div class="subpanel" style="padding:11px;margin-top:14px;font-size:12px;color:var(--muted);">
+              <strong style="color:var(--text);">Real Accounts:</strong> <code class="mono">admin / Qta@2026</code> · <code class="mono">store1 / cold#Chain9</code> · <code class="mono">viewer / view123</code>
+            </div>
+          </div>
+          <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:14px;">
+            <!-- Caesar Shift Visualizer -->
+            <div class="subpanel" style="padding:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;">LIVE CAESAR-SHIFT (+3) ENCODER</span>
+                <span class="mono" style="font-size:11px;color:var(--muted);">encodePassword()</span>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <input id="m1-pw" class="inp" value="Qta@2026" style="width:180px;" />
+                <span style="color:var(--cyan);font-weight:800;">→ +3 →</span>
+                <div id="m1-enc" class="mono" style="font-size:16px;font-weight:800;color:var(--emerald);letter-spacing:0.06em;"></div>
+              </div>
+              <div id="m1-chars" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;"></div>
+            </div>
+            <!-- Lockout + Role Simulator -->
+            <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:12px;">
+              <div class="subpanel" style="padding:14px;display:flex;flex-direction:column;gap:9px;">
+                <div class="mono" style="font-size:11px;color:var(--amber);font-weight:700;">ACCOUNT LOCKOUT GATE</div>
+                <div style="display:flex;gap:6px;" id="m1-dots"></div>
+                <div id="m1-lock-msg" style="font-size:12px;color:var(--emerald);">Account Active (0 / 3 failures)</div>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn btn-crimson" id="m1-fail">✗ Wrong Password</button>
+                  <button class="btn" id="m1-reset">↺ Unlock</button>
+                </div>
+              </div>
+              <div class="subpanel" style="padding:14px;display:flex;flex-direction:column;gap:9px;">
+                <div class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;">ROLE PERMISSIONS TOGGLE</div>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn m1-role active" data-r="A">Admin (A)</button>
+                  <button class="btn m1-role" data-r="S">Storekeeper (S)</button>
+                  <button class="btn m1-role" data-r="V">Viewer (V)</button>
+                </div>
+                <div id="m1-perms" style="display:flex;flex-wrap:wrap;gap:5px;font-size:11px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      function updateCaesar() {
+        const v = document.getElementById('m1-pw').value;
+        const enc = encodeCaesar(v);
+        document.getElementById('m1-enc').textContent = enc;
+        document.getElementById('m1-chars').innerHTML = v.split('').slice(0, 14).map((ch, i) => `
+          <div style="padding:4px 6px;border-radius:6px;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.25);text-align:center;" class="mono">
+            <div style="font-size:11px;color:var(--muted);">${ch}</div>
+            <div style="font-size:12px;font-weight:800;color:var(--emerald);">${enc[i]}</div>
+          </div>`).join('');
+      }
+      function updateLock() {
+        document.getElementById('m1-dots').innerHTML = [1,2,3].map(n =>
+          `<div style="flex:1;height:8px;border-radius:99px;background:${n<=fails?'var(--crimson)':'rgba(148,163,184,0.2)'};"></div>`).join('');
+        const msg = document.getElementById('m1-lock-msg');
+        if (fails >= 3) { msg.style.color = "var(--crimson)"; msg.innerHTML = "<strong>🔒 ACCOUNT LOCKED!</strong> Admin unlock required."; }
+        else { msg.style.color = fails ? "var(--amber)" : "var(--emerald)"; msg.textContent = `Account Active (${fails} / 3 failures)`; }
+      }
+      function updateRole() {
+        const menu = [
+          { lbl: "View/Edit Stock", roles: ['A','S'] },
+          { lbl: "Undo Changes", roles: ['A','S'] },
+          { lbl: "Search Inventory (8)", roles: ['A','S','V'] },
+          { lbl: "Fridge & Demand", roles: ['A','S'] },
+          { lbl: "Allocate & Routes", roles: ['A','S'] },
+          { lbl: "Monthly Report (16)", roles: ['A','S','V'] },
+          { lbl: "Add/Unlock Users", roles: ['A'] },
+          { lbl: "View Audit Log", roles: ['A'] }
+        ];
+        document.getElementById('m1-perms').innerHTML = menu.map(m => {
+          const ok = m.roles.includes(role);
+          return `<span class="badge ${ok?'b-ok':'b-err'}" style="opacity:${ok?1:0.35};">${ok?'✓':'✗'} ${m.lbl}</span>`;
+        }).join('');
+      }
+      document.getElementById('m1-pw').addEventListener('input', updateCaesar);
+      document.getElementById('m1-fail').onclick = () => { if (fails < 3) fails++; updateLock(); };
+      document.getElementById('m1-reset').onclick = () => { fails = 0; updateLock(); };
+      el.querySelectorAll('.m1-role').forEach(b => b.onclick = () => {
+        el.querySelectorAll('.m1-role').forEach(x => x.classList.remove('active'));
+        b.classList.add('active'); role = b.dataset.r; updateRole();
+      });
+      updateCaesar(); updateLock(); updateRole();
+    }
+
+    // --- SLIDE 5: MODULE 02 — BATCH CODE X-RAY SCANNER ---
+    function renderSlide05(el) {
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-ok">Module 02 · Quality Gate</span>
+            <h2 class="slide-title">Batch Code Decoder &amp; Validator (<code class="mono" style="color:var(--cyan);">decodeBatchQ</code>)</h2>
+            <p class="slide-sub">Normalizes input, checks 17-char format &amp; check letter, returns 5 decoded values via pointer parameters.</p>
+          </div>
+          <span class="badge b-ok">Implemented</span>
+        </div>
+        <div class="mod-grid">
+          <div class="glass" style="padding:20px;">
+            <div class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;">STRICT VALIDATION ORDER</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span><span>Trim whitespace &amp; convert to uppercase (<code class="mono">trimAndUpper</code>).</span></li>
+              <li><span class="step-num">2</span><span>Verify length = 17 and hyphens at indices 3, 7, 12, 15 (<code class="mono">FORMAT</code>).</span></li>
+              <li><span class="step-num">3</span><span>Validate Supplier (3 letters), Vaccine (<code class="mono">V01–V05</code>), Expiry (<code class="mono">YYMM</code>), Fridge (<code class="mono">F1–F6</code>).</span></li>
+              <li><span class="step-num">4</span><span>Compute check letter: <code class="mono">'A' + (sum of digits % 26)</code>.</span></li>
+              <li><span class="step-num">5</span><span>Write decoded fields into caller variables via <strong>pointer parameters</strong>.</span></li>
+            </ul>
+          </div>
+          <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <input id="m2-code" class="inp" value="QTA-V03-2702-F2-Q" style="flex:1;min-width:200px;font-size:15px;letter-spacing:0.06em;" />
+              <button class="btn btn-primary" id="m2-scan">⚡ Scan &amp; Decode</button>
+              <button class="btn" onclick="document.getElementById('m2-code').value='QTA-V03-2702-F2-A';document.getElementById('m2-scan').click();">Test Bad Check</button>
+              <button class="btn" onclick="document.getElementById('m2-code').value='QTA-V03-2702-F9-Q';document.getElementById('m2-scan').click();">Test Bad Fridge</button>
+            </div>
+            <!-- X-Ray Scanner Box -->
+            <div class="subpanel" style="padding:18px;position:relative;overflow:hidden;">
+              <div class="laser-bar" id="m2-laser"></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <span class="mono" style="font-size:11px;color:var(--cyan);">X-RAY TOKENIZER</span>
+                <span id="m2-badge" class="badge b-ok">VALID</span>
+              </div>
+              <div id="m2-tokens" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;"></div>
+            </div>
+            <!-- Pointer Parameter Targets -->
+            <div class="subpanel" style="padding:14px;">
+              <div class="mono" style="font-size:11px;color:var(--purple);font-weight:700;margin-bottom:8px;">POINTER PARAMETERS FILLED BY decodeBatchQ()</div>
+              <div id="m2-ptrs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;"></div>
+            </div>
+          </div>
+        </div>`;
+
+      function runScan() {
+        const laser = document.getElementById('m2-laser');
+        laser.classList.remove('scanning'); laser.offsetHeight; laser.classList.add('scanning');
+        const d = decodeBatch(document.getElementById('m2-code').value);
+        const badge = document.getElementById('m2-badge');
+        badge.className = "badge " + (d.status === "VALID" ? "b-ok" : "b-err");
+        badge.textContent = d.status === "VALID" ? "✓ VALID" : `✗ ERROR: ${d.status}`;
+
+        const c = d.code;
+        const segs = c.length === 17 ? [
+          { lbl: "SUPPLIER", val: c.slice(0,3), col: "var(--cyan)" },
+          { lbl: "VACCINE", val: c.slice(4,7), col: "var(--emerald)" },
+          { lbl: "EXPIRY (YYMM)", val: c.slice(8,12), col: "var(--amber)" },
+          { lbl: "FRIDGE", val: c.slice(13,15), col: "var(--purple)" },
+          { lbl: "CHECK", val: c[16], col: d.status==="CHECK" ? "var(--crimson)" : "var(--emerald)" }
+        ] : [{ lbl: "RAW INPUT", val: c, col: "var(--crimson)" }];
+
+        document.getElementById('m2-tokens').innerHTML = segs.map(s => `
+          <div style="flex:1;min-width:85px;padding:10px;border-radius:8px;background:rgba(19,29,51,0.9);border:1px solid ${s.col};text-align:center;">
+            <div style="font-size:10px;color:var(--muted);font-weight:700;">${s.lbl}</div>
+            <div class="mono" style="font-size:17px;font-weight:800;color:${s.col};margin-top:3px;">${s.val}</div>
+          </div>`).join('');
+
+        document.getElementById('m2-ptrs').innerHTML = d.status === "VALID" ? [
+          ["supplier[]", `"${d.supplier}"`],
+          ["*vaccineIndex", `${d.vIdx} (${VACCINES[d.vIdx].name})`],
+          ["*expiryYear / Mo", `20${d.yr} / ${String(d.mo).padStart(2,'0')}`],
+          ["*fridge", `Fridge ${d.fridge}`],
+          ["*expectedCheck", `'${d.expected}' (${d.sum}%26=${d.sum%26})`]
+        ].map(([k, v]) => `
+          <div style="padding:8px;border-radius:7px;background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.3);">
+            <div class="mono" style="font-size:10.5px;color:var(--purple);">${k}</div>
+            <div class="mono" style="font-size:12px;font-weight:700;margin-top:2px;">${v}</div>
+          </div>`).join('') : `
+          <div style="grid-column:1/-1;padding:10px;border-radius:8px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.4);font-size:12.5px;color:#FECACA;">
+            Rejected at <strong>${d.status}</strong>. ${d.status==='CHECK' ? `Digit sum = ${d.sum}, ${d.sum}%26 = ${d.sum%26} → Expected check letter <strong>'${d.expected}'</strong>.` : 'Fix format/field and scan again.'}
+          </div>`;
+      }
+      document.getElementById('m2-scan').onclick = runScan;
+      runScan();
+    }
+
+    // --- SLIDE 6: MODULE 03 — DYNAMIC PARALLEL ARRAYS (new / delete[]) ---
+    function renderSlide06(el) {
+      let rows = [
+        { code: "QTA-V03-2702-F2-Q", vials: 40, rec: 12 },
+        { code: "KHI-V03-2611-F1-O", vials: 25, rec: 3 },
+        { code: "LHR-V03-2701-F4-R", vials: 30, rec: 20 }
+      ];
+      const extras = [
+        { code: "QTA-V01-2709-F2-V", vials: 15, rec: 5 },
+        { code: "ISB-V04-2706-F3-W", vials: 50, rec: 8 },
+        { code: "KHI-V02-2708-F1-U", vials: 35, rec: 2 }
+      ];
+      let extraIdx = 0;
+      let rejectedLog = [];
+
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-ok">Module 03 · Dynamic Memory</span>
+            <h2 class="slide-title">Inventory Registry &amp; Parallel Dynamic Arrays</h2>
+            <p class="slide-sub">Stores <code class="mono">codes[]</code>, <code class="mono">vials[]</code>, <code class="mono">received[]</code> at matching indices and resizes on the heap.</p>
+          </div>
+          <span class="badge b-ok">Core Implemented</span>
+        </div>
+        <div class="mod-grid">
+          <div class="glass" style="padding:20px;">
+            <div class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;">HOW resizeInventory() GROWS MEMORY</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span><span>Allocate 3 new arrays of size <code class="mono">count + 1</code> using <code class="mono">new[]</code>.</span></li>
+              <li><span class="step-num">2</span><span>Copy all existing batch records from old arrays into the new block.</span></li>
+              <li><span class="step-num">3</span><span>Release old heap memory with <code class="mono">delete[]</code> to prevent memory leaks.</span></li>
+              <li><span class="step-num">4</span><span>Point <code class="mono">codes</code>, <code class="mono">vials</code>, <code class="mono">received</code> to the new block &amp; save <code class="mono">inventory.txt</code>.</span></li>
+            </ul>
+            <div class="subpanel" style="padding:11px;margin-top:14px;">
+              <div class="mono" style="font-size:11px;color:var(--crimson);font-weight:700;margin-bottom:4px;">rejected.txt LOG</div>
+              <div id="m3-rej" class="mono" style="font-size:11.5px;color:var(--muted);">No rejected lines yet.</div>
+            </div>
+          </div>
+          <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div class="mono" style="font-size:12px;color:var(--cyan);">HEAP CAPACITY: <strong id="m3-cap">3</strong> SLOTS</div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-primary" id="m3-add">+ Add Valid Batch (new/delete[])</button>
+                <button class="btn btn-crimson" id="m3-bad">✗ Test Invalid Line</button>
+              </div>
+            </div>
+            <div id="m3-heap-status" class="subpanel mono" style="padding:9px 12px;font-size:11.5px;color:var(--emerald);">
+              Heap Ready: 3 parallel arrays aligned by index [0..2].
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="data-tbl mono">
+                <thead><tr><th>Index</th><th>codes[i]</th><th>vials[i]</th><th>received[i]</th></tr></thead>
+                <tbody id="m3-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+
+      function drawTable(newIdx = -1) {
+        document.getElementById('m3-cap').textContent = rows.length;
+        document.getElementById('m3-tbody').innerHTML = rows.map((r, i) => `
+          <tr style="${i===newIdx?'background:rgba(16,185,129,0.16);':''}">
+            <td style="color:var(--cyan);font-weight:700;">[${i}]</td>
+            <td>${r.code}</td>
+            <td style="color:var(--emerald);font-weight:700;">${r.vials}</td>
+            <td>Day ${r.rec}</td>
+          </tr>`).join('');
+        document.getElementById('m3-rej').innerHTML = rejectedLog.length ? rejectedLog.join('<br>') : 'No rejected lines yet.';
+      }
+      document.getElementById('m3-add').onclick = () => {
+        const next = extras[extraIdx % extras.length]; extraIdx++;
+        const st = document.getElementById('m3-heap-status');
+        st.style.color = "var(--amber)";
+        st.textContent = `1) new string[${rows.length+1}] allocated → 2) Copying ${rows.length} records → 3) delete[] old arrays...`;
+        setTimeout(() => {
+          rows.push({ ...next });
+          st.style.color = "var(--emerald)";
+          st.textContent = `✓ Reallocated to ${rows.length} slots & freed old memory with delete[]!`;
+          drawTable(rows.length - 1);
+        }, 420);
+      };
+      document.getElementById('m3-bad').onclick = () => {
+        rejectedLog.push("BAD-V99-2702-F2-X|VACCINE");
+        const st = document.getElementById('m3-heap-status');
+        st.style.color = "var(--crimson)";
+        st.textContent = "✗ Module 2 rejected 'BAD-V99-2702-F2-X' → written to rejected.txt (heap untouched).";
+        drawTable();
+      };
+      drawTable();
+    }
+
+    // --- SLIDE 7: MODULE 04 — RECURSIVE WILDCARD MATCHING ---
+    function renderSlide07(el) {
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-warn">Module 04 · Recursion #1</span>
+            <h2 class="slide-title">Smart Search &amp; Recursive Wildcard Matching</h2>
+            <p class="slide-sub"><code class="mono">wildcardMatchQ(pattern, value, p, v)</code> calls itself character-by-character for <code class="mono">?</code> and <code class="mono">*</code>.</p>
+          </div>
+          <span class="badge b-warn">Partial · Verify Status Search</span>
+        </div>
+        <div class="mod-grid">
+          <div class="glass" style="padding:20px;">
+            <div class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;">HOW RECURSION WORKS HERE</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span><span><strong>Base Case:</strong> When <code class="mono">p == pattern.length()</code>, return <code class="mono">v == value.length()</code>.</span></li>
+              <li><span class="step-num">2</span><span><strong>Star (<code class="mono">*</code>):</strong> Branch into two recursive calls — match 0 chars <code class="mono">(p+1, v)</code> OR consume 1 char <code class="mono">(p, v+1)</code>.</span></li>
+              <li><span class="step-num">3</span><span><strong>Question (<code class="mono">?</code>) or Same Letter:</strong> Advance both pointers <code class="mono">(p+1, v+1)</code> case-insensitively.</span></li>
+            </ul>
+            <div class="subpanel" style="padding:12px;margin-top:14px;">
+              <div class="mono" style="font-size:11px;color:var(--purple);font-weight:700;margin-bottom:6px;">CALL-STACK TRACE (1st Batch)</div>
+              <div id="m4-trace" class="mono" style="font-size:11px;max-height:135px;overflow-y:auto;color:#CBD5E1;line-height:1.55;"></div>
+            </div>
+          </div>
+          <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input id="m4-pat" class="inp" value="QTA-*-F?-*" style="flex:1;min-width:170px;" />
+              <button class="btn" onclick="document.getElementById('m4-pat').value='*-V03-*';runM4();">*-V03-*</button>
+              <button class="btn" onclick="document.getElementById('m4-pat').value='???-V0?-27??-F3-?';runM4();">F3 Only</button>
+              <button class="btn" onclick="document.getElementById('m4-pat').value='QTA-*-F?-*';runM4();">QTA-*-F?-*</button>
+            </div>
+            <div id="m4-count" class="mono" style="font-size:12px;color:var(--emerald);"></div>
+            <div id="m4-results" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:8px;"></div>
+          </div>
+        </div>`;
+
+      window.runM4 = function() {
+        const pat = document.getElementById('m4-pat').value;
+        let hits = 0;
+        document.getElementById('m4-results').innerHTML = INVENTORY_DATA.map(b => {
+          const t = wildcardTrace(pat, b.code);
+          if (t.matched) hits++;
+          return `<div class="subpanel mono" style="padding:9px 11px;font-size:12px;display:flex;justify-content:space-between;align-items:center;border-color:${t.matched?'var(--emerald)':'rgba(148,163,184,0.12)'};background:${t.matched?'rgba(16,185,129,0.14)':'rgba(11,17,32,0.5)'};opacity:${t.matched?1:0.45};">
+            <span>${b.code}</span>
+            <span style="color:${t.matched?'var(--emerald)':'var(--muted)'};font-weight:700;">${t.matched?'MATCH':'—'}</span>
+          </div>`;
+        }).join('');
+        document.getElementById('m4-count').textContent = `Matches found: ${hits} / ${INVENTORY_DATA.length} batches`;
+
+        const tr = wildcardTrace(pat, INVENTORY_DATA[0].code);
+        document.getElementById('m4-trace').innerHTML = tr.steps.slice(0, 14).map((s, i) =>
+          `<div>${String(i+1).padStart(2,'0')}. call(p=${s.p} ['${s.pc}'], v=${s.v} ['${s.vc}'])</div>`).join('') +
+          `<div style="color:${tr.matched?'var(--emerald)':'var(--crimson)'};font-weight:700;margin-top:4px;">→ returns ${tr.matched ? 'TRUE' : 'FALSE'}</div>`;
+      };
+      document.getElementById('m4-pat').addEventListener('input', runM4);
+      runM4();
+    }
+
+    // --- SLIDE 8: MODULE 05 — 6x12 COLD-ROOM HEATMAP ---
+    function renderSlide08(el) {
+      let selectedFridge = 0;
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-warn">Module 05 · 2D Array [6][12]</span>
+            <h2 class="slide-title">Fridge Temperature Monitoring (<code class="mono" style="color:var(--cyan);">temp_log.txt</code>)</h2>
+            <p class="slide-sub">6 fridges × 12 two-hour slots. Click any fridge row to inspect its repaired readings and 12-slot day line.</p>
+          </div>
+          <span class="badge b-warn">Partial · Verify Markers</span>
+        </div>
+        <div class="glass" style="padding:18px;display:flex;flex-direction:column;gap:14px;">
+          <div style="overflow-x:auto;">
+            <table class="data-tbl mono" style="min-width:740px;">
+              <thead>
+                <tr>
+                  <th>Fridge</th>
+                  ${Array.from({length:12},(_,i)=>`<th style="text-align:center;">${String(i*2).padStart(2,'0')}h</th>`).join('')}
+                  <th>Day Line</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="m5-body"></tbody>
+            </table>
+          </div>
+          <div id="m5-inspector" class="subpanel" style="padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:center;"></div>
+        </div>`;
+
+      function drawM5() {
+        document.getElementById('m5-body').innerHTML = FRIDGE_REPORT.map((f, idx) => {
+          const bCls = f.status === 'OK' ? 'b-ok' : (f.status === 'WARNING' ? 'b-warn' : 'b-err');
+          const sel = idx === selectedFridge ? 'background:rgba(56,189,248,0.12);' : '';
+          return `<tr onclick="selectM5(${idx})" style="cursor:pointer;${sel}">
+            <td style="font-weight:800;color:var(--cyan);">F${f.id}</td>
+            ${f.rep.map((v, c) => {
+              let col = "var(--text)", bg = "transparent";
+              if (f.glitch[c]) { col = "var(--cyan)"; bg = "rgba(56,189,248,0.16)"; }
+              else if (v > 12) { col = "var(--crimson)"; bg = "rgba(239,68,68,0.22)"; }
+              else if (v > 8 || v < 2) { col = "var(--amber)"; bg = "rgba(245,158,11,0.18)"; }
+              return `<td style="text-align:center;"><span style="padding:2px 5px;border-radius:4px;color:${col};background:${bg};font-weight:${bg!=='transparent'?700:400};">${v.toFixed(1)}</span></td>`;
+            }).join('')}
+            <td style="letter-spacing:0.12em;color:var(--cyan);font-weight:700;">${f.dayLine}</td>
+            <td><span class="badge ${bCls}">${f.status}</span></td>
+          </tr>`;
+        }).join('');
+
+        const f = FRIDGE_REPORT[selectedFridge];
+        const bCls = f.status === 'OK' ? 'b-ok' : (f.status === 'WARNING' ? 'b-warn' : 'b-err');
+        document.getElementById('m5-inspector').innerHTML = `
+          <div><div style="font-size:11px;color:var(--muted);">Selected Fridge</div><div style="font-size:18px;font-weight:800;color:var(--cyan);">Fridge ${f.id} <span class="badge ${bCls}" style="vertical-align:middle;">${f.status}</span></div></div>
+          <div><div style="font-size:11px;color:var(--muted);">Min / Max / Avg</div><div class="mono" style="font-size:14px;font-weight:700;">${f.min.toFixed(1)}°C / ${f.max.toFixed(1)}°C / ${f.avg.toFixed(2)}°C</div></div>
+          <div><div style="font-size:11px;color:var(--muted);">Sensor Glitches (-99)</div><div class="mono" style="font-size:14px;font-weight:700;color:${f.failed?'var(--cyan)':'var(--emerald)'};">${f.failed} repaired (&lt;4 limit)</div></div>
+          <div><div style="font-size:11px;color:var(--muted);">Legend</div><div class="mono" style="font-size:11.5px;color:var(--muted);">. ok · + &gt;8°C · - &lt;2°C · ! &gt;12°C</div></div>`;
+      }
+      window.selectM5 = (i) => { selectedFridge = i; drawM5(); };
+      drawM5();
+    }
+
+    // --- SLIDE 9: MODULE 06 — QUARANTINE DECISION PIPELINE ---
+    function renderSlide09(el) {
+      let useDraftBug = false;
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-err">Module 06 · Integration Gap Noted</span>
+            <h2 class="slide-title">Expiry &amp; Stock Health (<code class="mono" style="color:var(--cyan);">showStockHealth</code>)</h2>
+            <p class="slide-sub">Combines operating month + expiry + Module 5 fridge status to split stock into USABLE vs QUARANTINED.</p>
+          </div>
+          <span class="badge b-err">Option 10 Needs M05 Wiring</span>
+        </div>
+        <div class="mod-grid">
+          <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:12px;">
+            <div class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;">FIRST-REASON PRIORITY ORDER</div>
+            <ul class="step-list">
+              <li><span class="step-num" style="color:var(--crimson);background:rgba(239,68,68,0.16);">1</span><span><strong>EXPIRED:</strong> <code class="mono">monthsUntilExpiry &lt;= 0</code></span></li>
+              <li><span class="step-num" style="color:var(--amber);background:rgba(245,158,11,0.16);">2</span><span><strong>COMPROMISED FRIDGE:</strong> Fridge F3 or F5 failed temp rules</span></li>
+              <li><span class="step-num" style="color:var(--amber);background:rgba(245,158,11,0.16);">3</span><span><strong>SENSOR-FAIL:</strong> 4+ sensor glitches in fridge</span></li>
+              <li><span class="step-num" style="color:var(--muted);">4</span><span><strong>EMPTY:</strong> <code class="mono">vials[i] == 0</code></span></li>
+              <li><span class="step-num" style="color:var(--emerald);background:rgba(16,185,129,0.16);">✓</span><span>Otherwise → <strong style="color:var(--emerald);">USABLE</strong></span></li>
+            </ul>
+            <div class="subpanel" style="padding:12px;border-color:rgba(239,68,68,0.4);">
+              <div style="font-size:11.5px;color:var(--crimson);font-weight:700;margin-bottom:4px;">Honest Draft Check (Page 16):</div>
+              <div style="font-size:12px;color:#CBD5E1;line-height:1.45;">Menu Option 10 currently sets every fridge to <code class="mono">'O'</code> instead of calling Module 5. Toggle the button on the right to compare!</div>
+            </div>
+          </div>
+          <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:12px;color:var(--muted);">Month (YYMM):</span>
+                <input id="m6-mo" class="inp" value="2612" maxlength="4" style="width:74px;text-align:center;" />
+              </div>
+              <button class="btn btn-amber" id="m6-toggle-bug">Toggle Draft Bug (All Fridges = 'O')</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div class="subpanel" style="padding:12px;border-color:rgba(16,185,129,0.4);">
+                <div class="mono" style="font-size:11px;color:var(--emerald);font-weight:800;margin-bottom:8px;">✓ USABLE VAULT</div>
+                <div id="m6-usable" style="display:flex;flex-direction:column;gap:6px;"></div>
+              </div>
+              <div class="subpanel" style="padding:12px;border-color:rgba(239,68,68,0.4);">
+                <div class="mono" style="font-size:11px;color:var(--crimson);font-weight:800;margin-bottom:8px;">✗ QUARANTINED BIN</div>
+                <div id="m6-quar" style="display:flex;flex-direction:column;gap:6px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      function drawM6() {
+        const mo = document.getElementById('m6-mo').value.trim();
+        const cy = parseInt(mo.slice(0,2)||"26",10), cm = parseInt(mo.slice(2,4)||"12",10);
+        const uList = [], qList = [];
+        INVENTORY_DATA.forEach(b => {
+          const d = decodeBatch(b.code);
+          const left = (d.yr * 12 + d.mo) - (cy * 12 + cm);
+          const fs = useDraftBug ? "OK" : FRIDGE_REPORT[d.fridge - 1].status;
+          let reason = "USABLE";
+          if (left <= 0) reason = "EXPIRED";
+          else if (fs === "COMPROMISED") reason = `F${d.fridge} COMPROMISED`;
+          else if (fs === "SENSOR-FAIL") reason = `F${d.fridge} SENSOR-FAIL`;
+          else if (b.vials === 0) reason = "EMPTY";
+          const item = `<div class="mono" style="font-size:11.5px;padding:6px 8px;border-radius:6px;background:rgba(19,29,51,0.85);display:flex;justify-content:space-between;gap:6px;">
+            <span>${b.code.slice(0,15)}</span>
+            <span style="color:${reason==='USABLE'?'var(--emerald)':'var(--crimson)'};font-weight:700;">${reason==='USABLE' ? (left<=2?'NEAR-EXP':'OK') : reason}</span>
+          </div>`;
+          if (reason === "USABLE") uList.push(item); else qList.push(item);
+        });
+        document.getElementById('m6-usable').innerHTML = uList.join('') || '<div style="font-size:12px;color:var(--muted);">None</div>';
+        document.getElementById('m6-quar').innerHTML = qList.join('') || '<div style="font-size:12px;color:var(--muted);">None</div>';
+        document.getElementById('m6-toggle-bug').classList.toggle('active', useDraftBug);
+      }
+      document.getElementById('m6-mo').addEventListener('input', drawM6);
+      document.getElementById('m6-toggle-bug').onclick = () => { useDraftBug = !useDraftBug; drawM6(); };
+      drawM6();
+    }
+
+    // --- SLIDE 10: MODULE 07 — 5x5 DEMAND MATRIX & PRIORITY SORTER ---
+    function renderSlide10(el) {
+      let sorted = false;
+      const demand = Array.from({length:5}, () => new Array(5).fill(0));
+      REQUESTS.forEach(([b, v, d]) => { demand[b-1][v-1] += d; });
+      const rows = BHUS.map((b, i) => ({
+        ...b, idx: i,
+        score: Math.floor(b.pop / 1000) + 2 * b.days,
+        doses: demand[i],
+        total: demand[i].reduce((a,c)=>a+c, 0)
+      }));
+
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-warn">Module 07 · 2D Array [5][5]</span>
+            <h2 class="slide-title">BHU Demand &amp; Priority Ranking</h2>
+            <p class="slide-sub">Aggregates <code class="mono">requests.txt</code> into a 5×5 dose matrix and ranks BHUs by <code class="mono">pop/1000 + 2*days</code>.</p>
+          </div>
+          <button class="btn btn-primary" id="m7-sort">⚡ Calculate Priority &amp; Rank</button>
+        </div>
+        <div class="glass" style="padding:20px;">
+          <div style="overflow-x:auto;">
+            <table class="data-tbl mono" style="min-width:680px;">
+              <thead>
+                <tr>
+                  <th>Order</th><th>BHU</th><th>Pop</th><th>Days</th>
+                  <th>BCG</th><th>OPV</th><th>Penta</th><th>Measles</th><th>TT</th>
+                  <th>Total Doses</th><th>Priority Score</th>
+                </tr>
+              </thead>
+              <tbody id="m7-body"></tbody>
+            </table>
+          </div>
+          <div id="m7-note" style="margin-top:12px;font-size:12.5px;color:var(--muted);">
+            Currently showing raw file order from <code class="mono">bhus.txt</code>. Click <strong>Calculate Priority &amp; Rank</strong> to establish the fair serving order!
+          </div>
+        </div>`;
+
+      function drawM7() {
+        const list = sorted ? [...rows].sort((a,b) => b.score - a.score || a.idx - b.idx) : rows;
+        document.getElementById('m7-body').innerHTML = list.map((r, pos) => `
+          <tr style="${sorted && pos===0 ? 'background:rgba(16,185,129,0.14);' : ''}">
+            <td style="font-weight:800;color:${sorted?'var(--emerald)':'var(--muted)'};">${sorted ? '#'+ (pos+1) : 'Raw '+(r.id)}</td>
+            <td style="font-weight:700;color:var(--text);">${r.name}</td>
+            <td>${r.pop.toLocaleString()}</td>
+            <td>${r.days}d</td>
+            ${r.doses.map(v => `<td style="color:${v?'var(--cyan)':'var(--muted)'};">${v}</td>`).join('')}
+            <td style="font-weight:700;">${r.total}</td>
+            <td><span class="badge ${sorted?'b-ok':'b-cyan'}">${sorted ? r.score + ' pts' : 'Pending'}</span></td>
+          </tr>`).join('');
+        document.getElementById('m7-sort').textContent = sorted ? "↺ Reset to File Order" : "⚡ Calculate Priority & Rank";
+        document.getElementById('m7-note').innerHTML = sorted
+          ? `<strong style="color:var(--emerald);">Fair Serving Order Locked:</strong> 1. Ziarat (69) → 2. Kuchlak (68) → 3. Mastung (63) → 4. Pishin (62) → 5. Chaman (61).`
+          : `Currently showing raw file order from <code class="mono">bhus.txt</code>. Click <strong>Calculate Priority &amp; Rank</strong> to establish the fair serving order!`;
+      }
+      document.getElementById('m7-sort').onclick = () => { sorted = !sorted; drawM7(); };
+      drawM7();
+    }
+
+    // --- SLIDE 11: MODULE 08 — RESERVE SHIELD & WATERFALL ALLOCATOR ---
+    function renderSlide11(el) {
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-warn">Module 08 · Distribution Engine</span>
+            <h2 class="slide-title">Allocation Engine &amp; 10% Reserve Shield</h2>
+            <p class="slide-sub">Serves BHUs in Module 7 priority order while protecting 10% reserve stock per vaccine.</p>
+          </div>
+          <button class="btn btn-primary" id="m8-run">▶ Animate Allocation Plan</button>
+        </div>
+        <div class="mod-grid">
+          <div class="glass" style="padding:18px;display:flex;flex-direction:column;gap:12px;">
+            <div class="mono" style="font-size:11px;color:var(--purple);font-weight:700;">USABLE STOCK + PROTECTED 10% RESERVE</div>
+            <div id="m8-bars" style="display:flex;flex-direction:column;gap:10px;"></div>
+            <div class="subpanel" style="padding:10px;font-size:11.5px;color:var(--muted);">
+              <strong>Note:</strong> Allocation writes <code class="mono">allocation_YYMM.txt</code> without mutating raw <code class="mono">inventory.txt</code> yet.
+            </div>
+          </div>
+          <div class="glass" style="padding:18px;overflow-x:auto;">
+            <div class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;margin-bottom:10px;">PRIORITY WATERFALL (Ziarat → Chaman)</div>
+            <table class="data-tbl mono">
+              <thead><tr><th>BHU</th><th>Vaccine</th><th>Needed</th><th>Given</th><th>Status</th></tr></thead>
+              <tbody id="m8-body"></tbody>
+            </table>
+          </div>
+        </div>`;
+
+      const demand = Array.from({length:5}, () => new Array(5).fill(0));
+      REQUESTS.forEach(([b, v, d]) => { demand[b-1][v-1] += d; });
+      const rankedBHUs = BHUS.map((b, i) => ({ ...b, idx: i, score: Math.floor(b.pop/1000)+2*b.days }))
+        .sort((a,b) => b.score - a.score || a.idx - b.idx);
+
+      function computeAlloc() {
+        const initAvail = new Array(5).fill(0);
+        INVENTORY_DATA.forEach(b => {
+          const d = decodeBatch(b.code);
+          const left = (d.yr*12+d.mo) - (26*12+12);
+          const fs = FRIDGE_REPORT[d.fridge-1].status;
+          if (left > 0 && fs !== "COMPROMISED" && fs !== "SENSOR-FAIL" && b.received !== 13) initAvail[d.vIdx] += b.vials;
+        });
+        const avail = [...initAvail];
+        const res = initAvail.map(a => Math.floor(a * 10 / 100));
+        const plan = [];
+        rankedBHUs.forEach(b => {
+          for (let v = 0; v < 5; v++) if (demand[b.idx][v] > 0) {
+            const needed = Math.ceil(demand[b.idx][v] / VACCINES[v].doses);
+            const canGive = avail[v] - res[v];
+            let given = 0, st = "";
+            if (canGive >= needed) { given = needed; st = "FULL"; }
+            else if (canGive <= 0) st = "STOCK-OUT";
+            else if (canGive < Math.floor(needed / 5)) st = "DEFERRED";
+            else { given = canGive; st = "PARTIAL"; }
+            if (given > 0) avail[v] -= given;
+            plan.push({ bhu: b.name, vac: VACCINES[v].name, needed, given, st });
+          }
+        });
+        return { initAvail, avail, res, plan };
+      }
+
+      const data = computeAlloc();
+      function drawM8(stepCount) {
+        document.getElementById('m8-bars').innerHTML = VACCINES.map((v, i) => {
+          const tot = data.initAvail[i];
+          const r = data.res[i];
+          const rem = stepCount > 0 ? data.avail[i] : tot;
+          const pctRem = tot ? Math.round((rem / tot) * 100) : 0;
+          const pctRes = tot ? Math.max(10, Math.round((r / tot) * 100)) : 0;
+          return `<div class="subpanel" style="padding:9px 11px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;">
+              <strong>${v.name}</strong>
+              <span class="mono" style="color:var(--cyan);">${rem}v left (Reserve: ${r}v)</span>
+            </div>
+            <div style="height:10px;border-radius:99px;background:rgba(148,163,184,0.15);overflow:hidden;display:flex;">
+              <div style="width:${pctRes}%;background:var(--purple);" title="Protected 10% Reserve"></div>
+              <div style="width:${Math.max(0, pctRem - pctRes)}%;background:var(--emerald);transition:width 0.4s;"></div>
+            </div>
+          </div>`;
+        }).join('');
+
+        document.getElementById('m8-body').innerHTML = data.plan.slice(0, stepCount).map(p => {
+          const cls = p.st === 'FULL' ? 'b-ok' : (p.st === 'PARTIAL' ? 'b-warn' : 'b-err');
+          return `<tr>
+            <td style="font-weight:700;">${p.bhu}</td><td>${p.vac}</td>
+            <td>${p.needed}v</td><td style="color:var(--cyan);font-weight:700;">${p.given}v</td>
+            <td><span class="badge ${cls}">${p.st}</span></td>
+          </tr>`;
+        }).join('') || `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">Click <strong>Animate Allocation Plan</strong> to run the waterfall!</td></tr>`;
+      }
+
+      drawM8(0);
+      document.getElementById('m8-run').onclick = () => {
+        let k = 0;
+        const timer = setInterval(() => {
+          k++; drawM8(k);
+          if (k >= data.plan.length) clearInterval(timer);
+        }, 160);
+      };
+    }
+
+    // --- SLIDE 12: MODULE 09 — RECURSIVE BOX PACKING (packFrostQ) ---
+    function renderSlide12(el) {
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-warn">Module 09 · Recursion #2</span>
+            <h2 class="slide-title">Cold Box Packing Optimizer (<code class="mono" style="color:var(--cyan);">packFrostQ</code>)</h2>
+            <p class="slide-sub">Recursively compares Large (50), Medium (30), and Small (5) insulated boxes to minimize <code class="mono">bestBoxCount</code>.</p>
+          </div>
+          <span class="badge b-warn">Partial · Generic Calculator</span>
+        </div>
+        <div class="mod-grid">
+          <div class="glass" style="padding:20px;">
+            <div class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;">WHY RECURSION BEATS GREEDY</div>
+            <ul class="step-list">
+              <li><span class="step-num">1</span><span>Try <strong>60 vials</strong>: Greedy picks 1 Large (50) + 2 Small (5+5) = <strong>3 boxes</strong>.</span></li>
+              <li><span class="step-num">2</span><span><code class="mono">packFrostQ()</code> explores all 3 branches and finds <strong>2 Medium (30+30) = 2 boxes, 0 empty!</strong></span></li>
+              <li><span class="step-num">3</span><span>Uses pruning (<code class="mono">if (boxCount &gt;= *bestBoxCount) return;</code>) to cut slower paths early.</span></li>
+            </ul>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;">
+              <button class="btn" onclick="setM9(37)">Test 37 vials</button>
+              <button class="btn btn-emerald" onclick="setM9(60)">Test 60 vials (Beats Greedy!)</button>
+              <button class="btn" onclick="setM9(85)">Test 85 vials</button>
+            </div>
+          </div>
+          <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <span style="font-size:13px;font-weight:700;">Allocated Vials:</span>
+              <input id="m9-slider" type="range" min="1" max="150" value="37" style="flex:1;accent-color:var(--cyan);" />
+              <input id="m9-num" type="number" min="0" max="250" value="37" class="inp" style="width:76px;text-align:center;" />
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+              <div class="subpanel" style="padding:12px;text-align:center;"><div style="font-size:11px;color:var(--muted);">bestBoxCount</div><div id="m9-cnt" class="mono" style="font-size:24px;font-weight:800;color:var(--cyan);"></div></div>
+              <div class="subpanel" style="padding:12px;text-align:center;"><div style="font-size:11px;color:var(--muted);">Empty Spaces</div><div id="m9-emp" class="mono" style="font-size:24px;font-weight:800;color:var(--amber);"></div></div>
+              <div class="subpanel" style="padding:12px;text-align:center;"><div style="font-size:11px;color:var(--muted);">Box Mix (L/M/S)</div><div id="m9-mix" class="mono" style="font-size:18px;font-weight:800;color:var(--emerald);margin-top:4px;"></div></div>
+            </div>
+            <div class="subpanel" style="padding:14px;min-height:84px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;" id="m9-visual"></div>
+          </div>
+        </div>`;
+
+      window.setM9 = (v) => { document.getElementById('m9-num').value = v; document.getElementById('m9-slider').value = Math.min(150, v); drawM9(); };
+      function drawM9() {
+        const v = Math.max(0, Math.min(250, parseInt(document.getElementById('m9-num').value || "0", 10)));
+        const r = packFrost(v);
+        document.getElementById('m9-cnt').textContent = r.boxes;
+        document.getElementById('m9-emp').textContent = r.empty;
+        document.getElementById('m9-mix').textContent = `${r.L}L · ${r.M}M · ${r.S}S`;
+        const boxes = [];
+        for (let i=0;i<r.L;i++) boxes.push(`<div style="padding:12px 16px;border-radius:9px;background:rgba(56,189,248,0.18);border:1px solid var(--cyan);text-align:center;" class="mono"><strong>LARGE</strong><div style="font-size:11px;color:var(--cyan);">50 vials</div></div>`);
+        for (let i=0;i<r.M;i++) boxes.push(`<div style="padding:10px 14px;border-radius:9px;background:rgba(16,185,129,0.18);border:1px solid var(--emerald);text-align:center;" class="mono"><strong>MEDIUM</strong><div style="font-size:11px;color:var(--emerald);">30 vials</div></div>`);
+        for (let i=0;i<r.S;i++) boxes.push(`<div style="padding:8px 12px;border-radius:9px;background:rgba(245,158,11,0.18);border:1px solid var(--amber);text-align:center;" class="mono"><strong>SMALL</strong><div style="font-size:11px;color:var(--amber);">5 vials</div></div>`);
+        document.getElementById('m9-visual').innerHTML = boxes.join('') || '<span style="color:var(--muted);font-size:12px;">0 vials → no boxes needed.</span>';
+      }
+      document.getElementById('m9-slider').oninput = e => { document.getElementById('m9-num').value = e.target.value; drawM9(); };
+      document.getElementById('m9-num').oninput = drawM9;
+      drawM9();
+    }
+
+    // --- SLIDE 13: MODULE 10 — ROUTE & DISPATCH PLANNER (routePermutationQ) ---
+    function renderSlide13(el) {
+      const sel = new Set([1, 2, 3, 4]);
+      const POS = [
+        { x: 245, y: 135, name: "Depot" },
+        { x: 225, y: 42, name: "Pishin" },
+        { x: 150, y: 88, name: "Kuchlak" },
+        { x: 255, y: 222, name: "Mastung" },
+        { x: 425, y: 78, name: "Ziarat" },
+        { x: 75, y: 40, name: "Chaman" }
+      ];
+
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-warn">Module 10 · Recursion #3 &amp; 6×6 Matrix</span>
+            <h2 class="slide-title">Route &amp; Dispatch Planning (<code class="mono" style="color:var(--cyan);">routePermutationQ</code>)</h2>
+            <p class="slide-sub">Evaluates all stop permutations on <code class="mono">distances.txt</code> to minimize km within the 8-hour van limit.</p>
+          </div>
+          <button class="btn btn-primary" id="m10-opt">⚡ Optimize Route</button>
+        </div>
+        <div class="mod-grid">
+          <div class="glass" style="padding:18px;display:flex;flex-direction:column;gap:12px;">
+            <div class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;">SELECT BHUs TO DELIVER</div>
+            <div id="m10-checks" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+            <div id="m10-stats" class="subpanel" style="padding:14px;display:flex;flex-direction:column;gap:8px;"></div>
+            <div class="subpanel" style="padding:10px;font-size:11.5px;color:var(--muted);">
+              Van speed: <strong style="color:var(--text);">50 km/h</strong> · Unload stop: <strong style="color:var(--text);">15 min</strong> · Limit: <strong style="color:var(--amber);">8.0 hrs</strong> · Capacity: <strong style="color:var(--text);">90 vials</strong>.
+            </div>
+          </div>
+          <div class="glass" style="padding:18px;">
+            <svg id="m10-svg" viewBox="0 0 500 255" style="width:100%;height:auto;display:block;"></svg>
+          </div>
+        </div>`;
+
+      function drawGraph(pathArr, color) {
+        let lines = "";
+        for (let i = 0; i < pathArr.length - 1; i++) {
+          const a = POS[pathArr[i]], b = POS[pathArr[i+1]];
+          const km = DISTANCES[pathArr[i]][pathArr[i+1]];
+          const mx = (a.x + b.x)/2, my = (a.y + b.y)/2;
+          lines += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${color}" stroke-width="2.6" stroke-dasharray="${i===pathArr.length-2?'6 4':'none'}"/>`;
+          lines += `<rect x="${mx-17}" y="${my-9}" width="34" height="17" rx="4" fill="#0B1120" stroke="${color}" stroke-width="1"/>`;
+          lines += `<text x="${mx}" y="${my+3}" text-anchor="middle" fill="#F1F5F9" font-size="10" font-family="monospace">${km}</text>`;
+        }
+        const nodesSvg = POS.map((p, i) => {
+          const on = i === 0 || sel.has(i);
+          const c = i === 0 ? "#38BDF8" : (on ? "#10B981" : "#334155");
+          return `<circle cx="${p.x}" cy="${p.y}" r="${i===0?10:8}" fill="${c}"/>
+                  <text x="${p.x}" y="${p.y-13}" text-anchor="middle" fill="${on?'#F1F5F9':'#64748B'}" font-size="11" font-weight="${on?700:400}">${p.name}</text>`;
+        }).join('');
+        document.getElementById('m10-svg').innerHTML = lines + nodesSvg;
+      }
+
+      function renderM10(animate = false) {
+        document.getElementById('m10-checks').innerHTML = BHUS.map(b =>
+          `<button class="btn ${sel.has(b.id)?'active':''}" onclick="toggleM10(${b.id})">${sel.has(b.id)?'✓ ':''}${b.name}</button>`).join('');
+        const nodes = [...sel].sort();
+        const res = solveTSP(nodes);
+        const hrs = res.bestDist / 50 + 0.25 * nodes.length;
+        const bestPath = nodes.length ? [0, ...res.bestRoute, 0] : [];
+
+        if (animate && res.samplePerms.length > 1) {
+          let i = 0;
+          const t = setInterval(() => {
+            if (i < Math.min(5, res.samplePerms.length)) {
+              drawGraph([0, ...res.samplePerms[i].route, 0], "#F59E0B");
+              i++;
+            } else {
+              clearInterval(t);
+              drawGraph(bestPath, "#38BDF8");
+            }
+          }, 180);
+        } else {
+          drawGraph(bestPath, "#38BDF8");
+        }
+
+        document.getElementById('m10-stats').innerHTML = nodes.length ? `
+          <div style="font-size:11px;color:var(--muted);">OPTIMAL ROUND TRIP</div>
+          <div class="mono" style="font-size:13px;font-weight:800;color:var(--cyan);">${bestPath.map(i=>POS[i].name).join(' → ')}</div>
+          <div style="display:flex;gap:14px;margin-top:4px;" class="mono">
+            <span>Distance: <strong>${res.bestDist} km</strong></span>
+            <span>Time: <strong style="color:${hrs>8?'var(--crimson)':'var(--emerald)'};">${hrs.toFixed(2)} hrs</strong></span>
+          </div>
+          <span class="badge ${hrs>8?'b-err':'b-ok'}" style="align-self:flex-start;">${hrs>8?'Exceeds 8h — Split / Special Van':'Within 8.0h Cold-Chain Limit'}</span>` :
+          `<div style="font-size:12px;color:var(--muted);">Select at least one BHU to plan a route.</div>`;
+      }
+      window.toggleM10 = (id) => { if (sel.has(id)) sel.delete(id); else sel.add(id); renderM10(false); };
+      document.getElementById('m10-opt').onclick = () => renderM10(true);
+      renderM10(false);
+    }
+
+    // --- SLIDE 14: MODULE 11 — TIME-TRAVEL UNDO STACK & AUDIT LOG ---
+    function renderSlide14(el) {
+      let stock = [
+        { code: "QTA-V03-2702-F2-Q", vials: 40, rec: 12 },
+        { code: "KHI-V03-2611-F1-O", vials: 25, rec: 3 },
+        { code: "LHR-V03-2701-F4-R", vials: 30, rec: 20 }
+      ];
+      const undoStack = [];
+      const audit = ["T0034|view|LOGIN-FAIL|unknown username", "T0035|viewer|LOGIN|successful login"];
+      let serial = 36;
+
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-ok">Module 11 · Accountability</span>
+            <h2 class="slide-title">Audit Trail &amp; Before-Image Undo Stack</h2>
+            <p class="slide-sub">Saves a 5-entry rolling before-image snapshot for ADD/EDIT/DELETE and appends permanent serials to <code class="mono">audit_log.txt</code>.</p>
+          </div>
+          <span class="badge b-ok">Core Implemented</span>
+        </div>
+        <div class="mod-grid">
+          <div class="glass" style="padding:18px;display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;">LIVE INVENTORY (TRY EDIT / DELETE)</span>
+              <button class="btn btn-amber" id="m11-undo">↶ Undo Last Action</button>
+            </div>
+            <div id="m11-stock" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <div class="subpanel" style="padding:12px;">
+              <div class="mono" style="font-size:11px;color:var(--purple);font-weight:700;margin-bottom:6px;">BEFORE-IMAGE UNDO STACK (MAX 5)</div>
+              <div id="m11-stack" class="mono" style="font-size:11.5px;color:var(--muted);">Stack empty. Edit or Delete a batch above.</div>
+            </div>
+          </div>
+          <div class="glass" style="padding:18px;display:flex;flex-direction:column;gap:10px;">
+            <div class="mono" style="font-size:11px;color:var(--emerald);font-weight:700;">audit_log.txt (APPEND-ONLY STREAM)</div>
+            <div id="m11-log" class="subpanel mono" style="padding:12px;font-size:12px;line-height:1.7;min-height:220px;max-height:260px;overflow-y:auto;"></div>
+          </div>
+        </div>`;
+
+      function drawM11() {
+        document.getElementById('m11-stock').innerHTML = stock.map((s, i) => `
+          <div class="subpanel mono" style="padding:9px 11px;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span><strong>${s.code}</strong> · <span style="color:var(--emerald);">${s.vials}v</span></span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn" onclick="m11Edit(${i})">Edit (+10v)</button>
+              <button class="btn btn-crimson" onclick="m11Del(${i})">Delete</button>
+            </div>
+          </div>`).join('') || '<div style="font-size:12px;color:var(--muted);">All batches deleted — click Undo to restore!</div>';
+
+        document.getElementById('m11-stack').innerHTML = undoStack.length
+          ? [...undoStack].reverse().map((u, idx) => `<div style="color:${idx===0?'var(--amber)':'var(--muted)'};">${idx===0?'TOP → ':''}[${u.type}] ${u.code} (old=${u.oldVials}v, pos=${u.pos})</div>`).join('')
+          : 'Stack empty. Edit or Delete a batch above.';
+
+        document.getElementById('m11-log').innerHTML = audit.map((l, i) =>
+          `<div style="color:${i>=2?'var(--emerald)':'var(--muted)'};">${l}</div>`).join('');
+      }
+
+      window.m11Edit = (i) => {
+        const s = stock[i];
+        if (undoStack.length === 5) undoStack.shift();
+        undoStack.push({ type: 'E', code: s.code, oldVials: s.vials, oldRec: s.rec, pos: i });
+        s.vials += 10;
+        audit.push(`T${String(serial++).padStart(4,'0')}|admin|EDIT|${s.code} -> ${s.vials}v`);
+        drawM11();
+      };
+      window.m11Del = (i) => {
+        const s = stock[i];
+        if (undoStack.length === 5) undoStack.shift();
+        undoStack.push({ type: 'D', code: s.code, oldVials: s.vials, oldRec: s.rec, pos: i });
+        stock.splice(i, 1);
+        audit.push(`T${String(serial++).padStart(4,'0')}|admin|DELETE|${s.code}`);
+        drawM11();
+      };
+      document.getElementById('m11-undo').onclick = () => {
+        if (!undoStack.length) return;
+        const u = undoStack.pop();
+        if (u.type === 'E') {
+          const item = stock.find(x => x.code === u.code);
+          if (item) item.vials = u.oldVials;
+        } else if (u.type === 'D') {
+          stock.splice(Math.min(u.pos, stock.length), 0, { code: u.code, vials: u.oldVials, rec: u.oldRec });
+        }
+        audit.push(`T${String(serial++).padStart(4,'0')}|admin|UNDO|${u.code}`);
+        drawM11();
+      };
+      drawM11();
+    }
+
+    // --- SLIDE 15: MODULE 12 — NON-DESTRUCTIVE INDEX POINTER SORTER ---
+    function renderSlide15(el) {
+      let sorted = false;
+      const sample = INVENTORY_DATA.slice(0, 6).map((b, i) => {
+        const d = decodeBatch(b.code);
+        return { idx: i, code: b.code, vials: b.vials, doses: b.vials * VACCINES[d.vIdx].doses };
+      });
+
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-warn">Module 12 · Non-Destructive Index Sort</span>
+            <h2 class="slide-title">Monthly Reports &amp; Rankings (<code class="mono" style="color:var(--cyan);">generateMonthlyReport</code>)</h2>
+            <p class="slide-sub">Sorts a separate <code class="mono">ranked[]</code> index array so original inventory arrays stay untouched, then seals with <code class="mono">QCS-7</code>.</p>
+          </div>
+          <button class="btn btn-primary" id="m12-sort">⚡ Sort Index Array</button>
+        </div>
+        <div class="mod-grid">
+          <div class="glass" style="padding:18px;display:flex;flex-direction:column;gap:12px;">
+            <div class="mono" style="font-size:11px;color:var(--cyan);font-weight:700;">ORIGINAL ARRAYS (NEVER MUTATED)</div>
+            <table class="data-tbl mono">
+              <thead><tr><th>Idx</th><th>codes[i]</th><th>Doses</th></tr></thead>
+              <tbody>
+                ${sample.map(s => `<tr><td style="color:var(--cyan);">[${s.idx}]</td><td>${s.code}</td><td>${s.doses}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div class="glass" style="padding:18px;display:flex;flex-direction:column;gap:12px;">
+            <div class="mono" style="font-size:11px;color:var(--emerald);font-weight:700;">ranked[] POINTER/INDEX VIEW → report_2612.txt</div>
+            <div id="m12-ranked" class="subpanel mono" style="padding:12px;font-size:12px;line-height:1.75;"></div>
+          </div>
+        </div>`;
+
+      function drawM12() {
+        const indices = sample.map((_, i) => i);
+        if (sorted) indices.sort((a, b) => sample[b].doses - sample[a].doses);
+        document.getElementById('m12-ranked').innerHTML = `
+          <div style="color:var(--cyan);font-weight:700;">MONTHLY REPORT 2612</div>
+          <div style="color:var(--muted);margin-bottom:6px;">ranked[] = [${indices.join(', ')}]</div>
+          ${indices.map((k, pos) => `
+            <div style="display:flex;justify-content:space-between;padding:2px 6px;border-radius:5px;${sorted && pos===0?'background:rgba(16,185,129,0.16);':''}">
+              <span>#${pos+1} → codes[<strong style="color:var(--amber);">${k}</strong>] (${sample[k].code})</span>
+              <strong style="color:var(--emerald);">${sample[k].doses} doses</strong>
+            </div>`).join('')}
+          <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);color:var(--purple);font-weight:700;">Report sealed: QCS-7</div>`;
+        document.getElementById('m12-sort').textContent = sorted ? "↺ Reset Index Order" : "⚡ Sort Index Array";
+      }
+      document.getElementById('m12-sort').onclick = () => { sorted = !sorted; drawM12(); };
+      drawM12();
+    }
+
+    // --- SLIDE 16: 9 CORE C++ CONCEPTS CHEAT SHEET ---
+    function renderSlide16(el) {
+      const concepts = [
+        { t: "1. Arrays", d: "Store multiple values of the same type under one name.", ex: "int vials[100]; // vials[0], vials[1]..." },
+        { t: "2. Parallel Arrays", d: "Same index across multiple arrays describes one record.", ex: "codes[1], vials[1], received[1] → Batch #2" },
+        { t: "3. Dynamic Memory", d: "new[] allocates heap memory at runtime; delete[] frees it.", ex: "newCodes = new string[newCount]; delete[] codes;" },
+        { t: "4. 2D Arrays", d: "Tables of rows × columns for grids & matrices.", ex: "temps[6][12], demand[5][5], distances[6][6]" },
+        { t: "5. Pointer Parameters", d: "Return multiple decoded outputs from one function.", ex: "decodeBatchQ(code, sup, &vac, &yr, &mo, &frg, &chk)" },
+        { t: "6. Modular Functions", d: "Keep main() clean; each module is easy to test.", ex: "12 dedicated module function groups" },
+        { t: "7. Recursion", d: "Function calls itself on a smaller subproblem.", ex: "wildcardMatchQ(), packFrostQ(), routePermutationQ()" },
+        { t: "8. File Handling", d: "ifstream reads inputs; ofstream writes/appends outputs.", ex: "ofstream fout(AUDIT_FILE, ios::app);" },
+        { t: "9. Index Sorting", d: "Sort an index array without mutating original records.", ex: "int *ranked = new int[count]; // Module 12" }
+      ];
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-purple">Slide 16 · Examiner Viva Cheat Sheet</span>
+            <h2 class="slide-title">9 Core C++ Programming Concepts (Page 30)</h2>
+            <p class="slide-sub">Every concept in our FOCP syllabus mapped directly to its usage in <code class="mono">Cold_Chain_Vaccine_Depot.cpp</code>.</p>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;">
+          ${concepts.map(c => `
+            <div class="glass" style="padding:15px;display:flex;flex-direction:column;gap:7px;">
+              <div style="font-size:14px;font-weight:800;color:var(--cyan);">${c.t}</div>
+              <div style="font-size:12.5px;color:#CBD5E1;line-height:1.45;">${c.d}</div>
+              <div class="subpanel mono" style="padding:7px 9px;font-size:11px;color:var(--emerald);margin-top:auto;">${c.ex}</div>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    // --- SLIDE 17: LIVE DEMO ROADMAP & DRAFT TRANSPARENCY ---
+    function renderSlide17(el) {
+      const steps = [
+        "Verify all 6 input .txt files sit beside Cold_Chain_Vaccine_Depot.exe",
+        "Run executable & login: admin / Qta@2026 · Month: 2612",
+        "Option 1: Show 9-batch inventory table (explain parallel dynamic arrays)",
+        "Option 6: Decode QTA-V03-2702-F2-Q (VALID) & bad check letter (CHECK)",
+        "Option 8: Wildcard search (*-V03-*) to demo Recursion #1",
+        "Option 9: Show 6×12 Fridge Report (F3/F5 COMPROMISED, F4 repaired)",
+        "Option 11 & 17: Show BHU priority (Ziarat #1) & Box Calculator (60 vials)",
+        "Option 15 & 16: Show Audit Log (T0001…) & Monthly Report (QCS-7 seal)"
+      ];
+      const gaps = [
+        ["M04 Search", "Recursive wildcard works; status search needs brief verification."],
+        ["M05 Fridge", "Reads 6×12 & prints report; verify exact markers against sample."],
+        ["M06 Health", "Menu Option 10 sets fridges to 'O' instead of calling Module 5."],
+        ["M07 BHU", "5×5 demand & priority work; verify exact summary output."],
+        ["M08 Allocate", "Basic allocation & 10% reserve work; batch-level FEFO incomplete."],
+        ["M09 Packing", "Recursive packFrostQ works as calculator; not auto-wired to M08."],
+        ["M10 Routes", "Recursive route search works; stock deduction on confirm pending."],
+        ["M12 Report", "Index sort & QCS-7 seal work; full 5-part fill-rate/km pending."]
+      ];
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-cyan">Slide 17 · Ready to Present</span>
+            <h2 class="slide-title">Live Demo Checklist &amp; Honest Draft Transparency</h2>
+            <p class="slide-sub">Click steps as you demo in class. Open Presenter Mode (<code class="mono">P</code>) for the closing script.</p>
+          </div>
+          <button class="btn btn-emerald" onclick="openViva(true)">⚡ Launch Viva Quiz</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1.1fr;gap:18px;">
+          <div class="glass" style="padding:18px;">
+            <div class="mono" style="font-size:11px;color:var(--emerald);font-weight:700;margin-bottom:10px;">8-STEP LIVE DEMO SEQUENCE (PAGE 31)</div>
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              ${steps.map((s, i) => `
+                <label class="subpanel" style="padding:8px 11px;font-size:12.5px;display:flex;gap:9px;align-items:flex-start;cursor:pointer;">
+                  <input type="checkbox" style="margin-top:3px;accent-color:var(--emerald);" />
+                  <span><strong class="mono" style="color:var(--cyan);">${i+1}.</strong> ${s}</span>
+                </label>`).join('')}
+            </div>
+          </div>
+          <div class="glass" style="padding:18px;display:flex;flex-direction:column;gap:10px;">
+            <div class="mono" style="font-size:11px;color:var(--amber);font-weight:700;">DRAFT TRANSPARENCY — DO NOT OVERCLAIM (PAGE 34)</div>
+            <table class="data-tbl">
+              <thead><tr><th>Module</th><th>Known Point to Verify / Complete</th></tr></thead>
+              <tbody>
+                ${gaps.map(([m, g]) => `<tr><td class="mono" style="font-weight:700;color:var(--amber);white-space:nowrap;">${m}</td><td style="color:#CBD5E1;">${g}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    // --- SLIDE 18: PROJECT TEAM & GITHUB REPOSITORY ---
+    function renderSlide18(el) {
+      const savedRepo = localStorage.getItem('coldchain_repo_url') || 'https://github.com/mbilalkhan20006/Cold-Chain-Vaccine-Depot';
+      el.innerHTML = `
+        <div class="slide-header">
+          <div>
+            <span class="badge b-ok">Slide 18 · Project Team &amp; Open Source</span>
+            <h2 class="slide-title">Meet the Team &amp; Explore on GitHub</h2>
+            <p class="slide-sub">BS Computer Science · National University of Sciences &amp; Technology (NUST), Balochistan Campus, Quetta</p>
+          </div>
+          <button class="btn btn-emerald" onclick="openViva(true)">⚡ Launch Viva Q&amp;A</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px;margin-bottom:20px;">
+          <!-- Muhammad Bilal -->
+          <div class="glass" style="padding:24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;border-color:rgba(56,189,248,0.38);">
+            <div style="width:158px;height:158px;border-radius:50%;padding:4px;background:linear-gradient(135deg,var(--cyan),var(--emerald));box-shadow:0 0 28px rgba(56,189,248,0.28);">
+              <img src="muhammad_bilal.jpg" alt="Muhammad Bilal" style="width:100%;height:100%;object-fit:cover;object-position:center 28%;border-radius:50%;display:block;background:#0B1120;" />
+            </div>
+            <div>
+              <h3 style="font-size:21px;font-weight:800;letter-spacing:-0.01em;">Muhammad Bilal</h3>
+              <div class="mono" style="font-size:12px;color:var(--cyan);margin-top:3px;">Co-Developer · BS Computer Science</div>
+              <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">NUST Balochistan Campus, Quetta</div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;">
+              <span class="badge b-cyan">C++ Architecture</span>
+              <span class="badge b-ok">Presentation Lead</span>
+            </div>
+          </div>
+
+          <!-- Hassan Mengal -->
+          <div class="glass" style="padding:24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;border-color:rgba(16,185,129,0.38);">
+            <div style="width:158px;height:158px;border-radius:50%;padding:4px;background:linear-gradient(135deg,var(--emerald),var(--cyan));box-shadow:0 0 28px rgba(16,185,129,0.28);">
+              <img src="hassan_mengal.jpg" alt="Hassan Mengal" style="width:100%;height:100%;object-fit:cover;object-position:center 22%;border-radius:50%;display:block;background:#0B1120;" />
+            </div>
+            <div>
+              <h3 style="font-size:21px;font-weight:800;letter-spacing:-0.01em;">Hassan Mengal</h3>
+              <div class="mono" style="font-size:12px;color:var(--emerald);margin-top:3px;">Co-Developer · BS Computer Science</div>
+              <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">NUST Balochistan Campus, Quetta</div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;">
+              <span class="badge b-ok">Module Design</span>
+              <span class="badge b-cyan">Testing &amp; Logistics</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- GitHub Repository Banner -->
+        <div class="glass" style="padding:20px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;border-color:rgba(56,189,248,0.45);">
+          <div style="display:flex;align-items:center;gap:14px;min-width:260px;flex:1;">
+            <div style="width:48px;height:48px;border-radius:12px;background:rgba(56,189,248,0.14);border:1px solid var(--cyan);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="#F1F5F9"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+            </div>
+            <div style="flex:1;min-width:200px;">
+              <div class="mono" style="font-size:11px;color:var(--cyan);font-weight:800;letter-spacing:0.06em;">PROJECT REPOSITORY ON GITHUB</div>
+              <div style="font-size:15px;font-weight:700;margin-top:2px;">Complete C++ Source Code, Sample Data &amp; Interactive Slides</div>
+              <a id="gh-link" href="${savedRepo}" target="_blank" rel="noopener" class="mono" style="font-size:12.5px;color:var(--emerald);text-decoration:underline;word-break:break-all;">${savedRepo}</a>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <input id="gh-input" class="inp" value="${savedRepo}" style="width:270px;font-size:12px;" title="Edit your GitHub repo URL" />
+            <button class="btn btn-primary" id="gh-save">Save Link</button>
+          </div>
+        </div>
+        <div style="text-align:center;margin-top:16px;font-size:15px;font-weight:700;color:var(--cyan);">
+          Thank You! Any Questions?
+        </div>`;
+
+      document.getElementById('gh-save').onclick = () => {
+        const val = document.getElementById('gh-input').value.trim();
+        if (!val) return;
+        localStorage.setItem('coldchain_repo_url', val);
+        const a = document.getElementById('gh-link');
+        a.href = val; a.textContent = val;
+      };
+    }
+
+    // =========================================================================
+    // WIRE CONTROLS & KEYBOARD SHORTCUTS
+    // =========================================================================
+    document.getElementById('btn-prev').onclick = () => goToSlide(currentSlide - 1);
+    document.getElementById('btn-next').onclick = () => goToSlide(currentSlide === SLIDES.length - 1 ? 0 : currentSlide + 1);
+    document.getElementById('btn-toc').onclick = () => toggleTOC();
+    document.getElementById('btn-presenter').onclick = () => togglePresenter();
+    document.getElementById('btn-viva').onclick = () => openViva(true);
+    document.getElementById('viva-close').onclick = () => openViva(false);
+    document.getElementById('viva-prev').onclick = () => { vivaIdx = (vivaIdx - 1 + VIVA_QUESTIONS.length) % VIVA_QUESTIONS.length; renderViva(); };
+    document.getElementById('viva-next').onclick = () => { vivaIdx = (vivaIdx + 1) % VIVA_QUESTIONS.length; renderViva(); };
+    document.getElementById('viva-reveal').onclick = () => {
+      document.getElementById('viva-a').style.display = 'block';
+      document.getElementById('viva-reveal').style.display = 'none';
+      document.getElementById('viva-gotit').style.display = 'inline-flex';
+    };
+    document.getElementById('viva-gotit').onclick = () => {
+      vivaMastered.add(vivaIdx);
+      vivaIdx = (vivaIdx + 1) % VIVA_QUESTIONS.length;
+      renderViva();
+    };
+    document.getElementById('viva-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'viva-modal') openViva(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') goToSlide(currentSlide + 1);
+      else if (e.key === 'ArrowLeft') goToSlide(currentSlide - 1);
+      else if (e.key.toLowerCase() === 'p') togglePresenter();
+      else if (e.key.toLowerCase() === 'm') toggleTOC();
+      else if (e.key.toLowerCase() === 'v') openViva(!document.getElementById('viva-modal').classList.contains('open'));
+      else if (e.key === 'Escape') { openViva(false); toggleTOC(false); }
+    });
+
+    // Boot
+    buildTOC();
+    goToSlide(0);
+  </script>
+</body>
+</html>
